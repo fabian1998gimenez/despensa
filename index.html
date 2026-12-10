@@ -257,7 +257,7 @@ tr.low td:first-child{box-shadow:inset 4px 0 var(--warn)}tr.out td:first-child{b
 .cli.debt .bal b{color:var(--acc)}.cli.zero .bal b{color:var(--ok)}
 .meter{height:8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--pri)}
 .meter.hi i{background:var(--warn)}.meter.over i{background:var(--acc)}
-.cli .acts{display:flex;gap:6px}.cli .acts .btn{flex:1}
+.cli .acts{display:flex;flex-wrap:wrap;gap:6px}.cli .acts .btn{flex:1 1 calc(50% - 6px)}
 </style>
 <section class="view" id="v-credito">
  <div class="vh"><div><h2>Clientes</h2><p class="mute">Las compras de cada cliente, lo que llevó fiado, lo que pagó, lo que debe y cuándo prometió pagar. Las ventas sin cliente quedan como “Consumidor final”.</p></div><button class="btn pri" id="newC">+ Nuevo cliente</button></div>
@@ -625,7 +625,7 @@ function renderCli(){
  ${c.limite?`<div><div class="meter ${b>c.limite?'over':pct>=80?'hi':''}"><i style="width:${pct}%"></i></div><div class="meta" style="margin-top:4px">Límite ${gs(c.limite)} · ${b>c.limite?`excedido por ${gs(b-c.limite)}`:`disponible ${gs(c.limite-b)}`}</div></div>`:'<div class="meta">Sin límite de crédito</div>'}
  ${(st2=>st2.n?`<div class="meta">${st2.n} compra${st2.n>1?'s':''} · ${gs(st2.tot)} · última ${fd(st2.ult)}</div>`:'<div class="meta">Todavía no compró</div>')(cstats(c.id))}
  ${c.nota?`<div class="meta">${esc(c.nota)}</div>`:''}
- <div class="acts"><button class="btn sm pri" data-c="pay" data-id="${c.id}" ${b<=0?'disabled':''}>Cobrar</button><button class="btn sm" data-c="stmt" data-id="${c.id}">Compras y cuenta</button>${isA()?`<button class="btn sm ghost" data-c="edit" data-id="${c.id}">Editar</button>`:''}</div></article>`}).join(''):`<div class="card empty" style="grid-column:1/-1">${D.clis.length?'Ningún cliente coincide.':'Todavía no hay clientes.'}</div>`;
+ <div class="acts"><button class="btn sm pri" data-c="pay" data-id="${c.id}" ${b<=0?'disabled':''}>Cobrar</button><button class="btn sm" data-c="stmt" data-id="${c.id}">Compras y cuenta</button>${b>0?`<button class="btn sm" data-c="wa" data-id="${c.id}">Resumen de deuda</button>`:''}${isA()?`<button class="btn sm" data-c="debt" data-id="${c.id}">+ Cargar deuda</button><button class="btn sm ghost" data-c="edit" data-id="${c.id}">Editar</button>`:''}</div></article>`}).join(''):`<div class="card empty" style="grid-column:1/-1">${D.clis.length?'Ningún cliente coincide.':'Todavía no hay clientes.'}</div>`;
 }
 function cliForm(c,after){const nw=!c;c=c||{nombre:'',doc:'',tel:'',limite:D.cfg.limite_defecto||0,nota:'',compromiso:''};
  modal(`<h3>${nw?'Nuevo cliente':'Editar cliente'}</h3><div class="fg">
@@ -651,20 +651,51 @@ function payForm(c){const b=saldo(c.id);if(b<=0)return toast(`${c.nombre} no tie
   const r=await rpc('registrar_pago',{cid:c.id,monto:a,metodo:f.elements.m.value,ref:f.elements.n.value.trim(),compromiso:f.elements.cp.value||null});toast(`Pago de ${gs(a)} registrado · saldo ${gs(r)}`);await load()});
  const f=$('#dlgf');f.elements.a.addEventListener('input',fmtIn);f.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>{f.elements.a.value=nf.format(+x.dataset.p)});
 }
+function anulados(L){const s=new Set();L.forEach(l=>{if(l.tipo!=='anul')return;let o=null;const m=/^Anulación de deuda #(\d+)$/.exec(l.referencia||'');if(m){o=L.find(x=>String(x.id)===m[1]);l.manual=o?o.referencia:'deuda'}else if(l.venta_id)o=L.find(x=>x.tipo==='cargo'&&x.venta_id===l.venta_id);if(o){s.add(o.id);s.add(l.id)}});return s}
+function debtForm(c){if(!isA())return toast('Solo el administrador puede cargar deudas','bad');const b=saldo(c.id);
+ modal(`<h3>Cargar deuda</h3><p><b>${esc(c.nombre)}</b> debe hoy <b style="color:var(--acc)">${gs(b)}</b></p><p class="mute" style="font-size:14px;margin:0">Para deudas que no salen de una venta del sistema: lo anotado en el cuaderno, un préstamo, un vale, etc. No mueve stock ni caja.</p><div class="fg">
+ <label>Monto que debe (Gs.)<input name="a" inputmode="numeric" required placeholder="Ej.: 50.000"></label>
+ <label>Fecha de compromiso de pago (opcional)<input name="cp" type="date"></label>
+ <label class="w">Concepto<input name="n" maxlength="80" placeholder="Ej.: Deuda anterior del cuaderno" value="Deuda anterior"></label></div>
+ <p class="note" id="dNew"></p>
+ <div class="dact"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Cargar deuda</button></div>`,async f=>{
+  const a=num(f.elements.a.value);if(a<=0){toast('Ingresá un monto','bad');return false}
+  const r=await rpc('registrar_deuda',{cid:c.id,monto:a,concepto:f.elements.n.value.trim(),compromiso:f.elements.cp.value||null});toast(`Deuda de ${gs(a)} cargada · ahora debe ${gs(r)}`);await load();
+  const c2=C(c.id)||c;if(await ask('Deuda cargada',`${c.nombre} ahora debe ${gs(r)}. ¿Le mandás el resumen por WhatsApp?`,'Enviar resumen'))sendDebt(c2)});
+ const f=$('#dlgf');f.elements.a.addEventListener('input',e=>{fmtIn(e);const a=num(f.elements.a.value);$('#dNew').textContent=a>0?`Quedará debiendo ${gs(b+a)}`+(c.limite&&b+a>c.limite?` (supera su límite de ${gs(c.limite)})`:''):''});
+}
+function debtBlocks(c){const L=D.cuenta.filter(l=>l.cliente_id===c.id),anu=anulados(L),b=saldo(c.id);
+ let run=0,from=0;L.forEach((l,i)=>{run+=l.tipo==='cargo'?+l.monto:-l.monto;if(run<=0)from=i+1});
+ const mv=L.slice(from).filter(l=>!anu.has(l.id)),bl=headBlocks();
+ bl.push({hr:1},{t:'RESUMEN DE DEUDA',size:24,bold:1,center:1,color:'#0b1f4b'},{t:'Al '+fd(Date.now())+' · '+ft(Date.now()),size:16,center:1,color:'#4b5563'},{gap:6},{t:'Cliente: '+c.nombre,size:19,bold:1});
+ if(c.doc)bl.push({t:'CI / RUC: '+c.doc,size:16,color:'#4b5563'});
+ bl.push({hr:1},{t:mv.length?'Detalle de lo que debe':'Sin movimientos pendientes',size:17,bold:1,color:'#4b5563'},{gap:4});
+ const SH=25,show=mv.slice(-SH);if(mv.length>SH)bl.push({t:`(${mv.length-SH} movimientos anteriores incluidos en el saldo)`,size:14,color:'#6b7280'});
+ show.forEach(l=>{const v=l.venta_id?D.ventas.find(x=>x.id===l.venta_id):null;
+  if(l.tipo==='cargo'){bl.push({row:[fd(l.fecha)+' · '+(v?'Compra N° '+v.numero:(l.referencia||'Deuda')),'+ '+gs(l.monto)],size:17,bold:1});if(v)bl.push({t:'   '+v.items.map(i=>i.qty+'× '+i.nombre).join(', '),size:14,color:'#4b5563'})}
+  else bl.push({row:[fd(l.fecha)+' · '+(l.tipo==='pago'?'Pago recibido'+(l.metodo?' ('+(METHODS[l.metodo]||l.metodo)+')':''):(l.referencia||'Ajuste')),'- '+gs(l.monto)],size:17,color:'#0c7a4a'})});
+ bl.push({hr:1},{row:['SALDO A PAGAR',gs(b)],size:26,bold:1,color:b>0?'#d10f58':'#0b1f4b'});
+ if(c.compromiso&&b>0)bl.push({t:'Fecha de compromiso de pago: '+fday(c.compromiso),size:17,bold:1});
+ bl.push({hr:1},{t:'Ante cualquier duda, consúltenos. ¡Gracias!',size:17,bold:1,center:1},{t:'Resumen informativo, sin valor fiscal',size:14,center:1,color:'#6b7280'});return bl}
+function sendDebt(c){const b=saldo(c.id),n=D.cfg.negocio||'Despensa Santa Clara';
+ docModal('Resumen de deuda · '+c.nombre,debtBlocks(c),'deuda-'+c.nombre.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+today(),c.tel||'',
+  `Hola ${c.nombre.split(' ')[0]}, te saluda ${n}. Te enviamos el resumen de tu cuenta: saldo pendiente ${gs(b)}`+(c.compromiso&&b>0?`, con compromiso de pago para el ${fday(c.compromiso)}`:'')+'. ¡Gracias!')}
 function stmt(c){const L=D.cuenta.filter(l=>l.cliente_id===c.id);let run=0;
- const rows=L.map(l=>{run+=l.tipo==='cargo'?+l.monto:-l.monto;const cpt=l.tipo==='pago'?`Pago (${METHODS[l.metodo]||'—'})${l.referencia&&l.referencia!=='Pago a cuenta'?' · '+l.referencia:''}`:l.referencia+(l.compromiso?` · promete ${fday(l.compromiso)}`:'');return{l,cpt,run}});
+ const anu=anulados(L);const rows=L.map(l=>{run+=l.tipo==='cargo'?+l.monto:-l.monto;const cpt=l.tipo==='anul'&&l.manual?'Anulada: '+l.manual:l.tipo==='pago'?`Pago (${METHODS[l.metodo]||'—'})${l.referencia&&l.referencia!=='Pago a cuenta'?' · '+l.referencia:''}`:l.referencia+(l.compromiso?` · promete ${fday(l.compromiso)}`:'');return{l,cpt,run}});
  const b=saldo(c.id),cs2=compState(c,b);
  const txt=`${D.cfg.negocio}\nEstado de cuenta · ${c.nombre}\nAl ${fd(Date.now())}\n\n`+rows.map(r=>`${fd(r.l.fecha)}  ${r.cpt}  ${r.l.tipo==='cargo'?'+':'-'}${nf.format(r.l.monto)}`).join('\n')+`\n\nSALDO A PAGAR: ${gs(b)}`+(c.compromiso&&b>0?`\nFecha de compromiso: ${fday(c.compromiso)}`:'');
  modal(`<h3>Estado de cuenta</h3><p><b>${esc(c.nombre)}</b>${c.doc?` · CI ${esc(c.doc)}`:''}${c.tel?` · ${esc(c.tel)}`:''}</p>
  <div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:0"><div class="kpi ${b>0?'alert':''}"><span>Saldo a pagar</span><b>${gs(b)}</b><small>${cs2?esc(cs2.t):'Sin compromiso'}</small></div><div class="kpi"><span>Límite</span><b>${c.limite?gs(c.limite):'Sin límite'}</b></div></div>
  <h4 style="margin:4px 0 0">Últimas compras</h4>${(vs=>vs.length?`<div class="card scroll"><table><thead><tr><th>Fecha</th><th>N°</th><th>Productos</th><th>Pago</th><th class="num">Total</th></tr></thead><tbody>${vs.map(v=>`<tr class="${v.anulada?'void':''}" data-vt="${v.id}" style="cursor:pointer"><td class="nw">${fd(v.fecha)}</td><td class="mono">${v.numero}</td><td style="font-size:13px">${esc(v.items.map(i=>i.qty+'× '+i.nombre).join(', '))}</td><td>${esc(METHODS[v.metodo]||v.metodo)}</td><td class="num">${gs(v.total)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute" style="margin:0">Todavía no hay compras registradas.</p>')(D.ventas.filter(v=>v.cliente_id===c.id).slice(0,15))}
- <h4 style="margin:4px 0 0">Cuenta corriente</h4><div class="card scroll">${rows.length?`<table><thead><tr><th>Fecha</th><th>Concepto</th><th class="num">Cargo</th><th class="num">Pago</th><th class="num">Saldo</th></tr></thead><tbody>${rows.slice().reverse().map(r=>`<tr><td class="nw">${fd(r.l.fecha)}</td><td>${esc(r.cpt)}<div class="mute" style="font-size:12px">${esc(r.l.usuario_nombre||'')}</div></td><td class="num">${r.l.tipo==='cargo'?gs(r.l.monto):''}</td><td class="num in">${r.l.tipo!=='cargo'?gs(r.l.monto):''}</td><td class="num"><b>${gs(r.run)}</b></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Sin movimientos.</div>'}</div>
- <div class="dact">${isA()?`<button type="button" class="btn ghost" id="sDel" style="margin-right:auto">Eliminar</button>`:''}<button type="button" class="btn" id="sCopy">Copiar resumen</button><button type="button" class="btn pri" id="sPay" ${b<=0?'disabled':''}>Cobrar</button></div>`);
+ <h4 style="margin:4px 0 0">Cuenta corriente</h4><div class="card scroll">${rows.length?`<table><thead><tr><th>Fecha</th><th>Concepto</th><th class="num">Cargo</th><th class="num">Pago</th><th class="num">Saldo</th></tr></thead><tbody>${rows.slice().reverse().map(r=>`<tr class="${anu.has(r.l.id)?'void':''}"><td class="nw">${fd(r.l.fecha)}</td><td>${esc(r.cpt)}<div class="mute" style="font-size:12px">${esc(r.l.usuario_nombre||'')}${!r.l.venta_id&&r.l.tipo==='cargo'?' · cargada a mano':''}${isA()&&!r.l.venta_id&&r.l.tipo==='cargo'&&!anu.has(r.l.id)?` · <a href="#" data-an="${r.l.id}" style="color:var(--acc)">Anular</a>`:''}</div></td><td class="num">${r.l.tipo==='cargo'?gs(r.l.monto):''}</td><td class="num in">${r.l.tipo!=='cargo'?gs(r.l.monto):''}</td><td class="num"><b>${gs(r.run)}</b></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Sin movimientos.</div>'}</div>
+ <div class="dact">${isA()?`<button type="button" class="btn ghost" id="sDel" style="margin-right:auto">Eliminar</button>`:''}${isA()?`<button type="button" class="btn" id="sDebt">+ Cargar deuda</button>`:''}<button type="button" class="btn" id="sCopy">Copiar texto</button><button type="button" class="btn" id="sWa" ${b<=0?'disabled':''}>Resumen por WhatsApp</button><button type="button" class="btn pri" id="sPay" ${b<=0?'disabled':''}>Cobrar</button></div>`);
+ $('#sWa').onclick=()=>sendDebt(c);if($('#sDebt'))$('#sDebt').onclick=()=>debtForm(c);
  $('#sCopy').onclick=()=>copy(txt);$('#sPay').onclick=()=>payForm(c);
- $('#dlgf').addEventListener('click',e=>{const r=e.target.closest('[data-vt]');if(r){const v=D.ventas.find(x=>x.id===r.dataset.vt);if(v)receipt(v)}});
+ $('#dlgf').addEventListener('click',async e=>{const a=e.target.closest('[data-an]');if(a){e.preventDefault();const l=D.cuenta.find(x=>String(x.id)===a.dataset.an);if(l&&await ask('Anular deuda',`¿Anular "${l.referencia}" por ${gs(l.monto)}? Se descuenta de lo que debe ${c.nombre}.`,'Anular deuda',true)){try{const r=await rpc('anular_deuda',{lid:l.id});toast('Deuda anulada · saldo '+gs(r));await load()}catch(x){toast(x.message,'bad')}}return}
+  const r=e.target.closest('[data-vt]');if(r){const v=D.ventas.find(x=>x.id===r.dataset.vt);if(v)receipt(v)}});
  const del=$('#sDel');if(del)del.onclick=async()=>{if(await ask('Eliminar cliente',`¿Eliminar a ${c.nombre}?`,'Eliminar',true)){try{await rpc('eliminar_cliente',{cid:c.id});toast('Cliente eliminado');await load()}catch(e){toast(e.message,'bad')}}};
 }
-$('#clis').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=C(b.dataset.id);if(!c)return;({pay:payForm,stmt,edit:x=>cliForm(x)})[b.dataset.c](c)};
+$('#clis').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=C(b.dataset.id);if(!c)return;({pay:payForm,stmt,edit:x=>cliForm(x),debt:debtForm,wa:sendDebt})[b.dataset.c](c)};
 $('#newC').onclick=()=>cliForm();
 ['#cq','#cf'].forEach(s=>$(s).addEventListener('input',renderCli));
 
