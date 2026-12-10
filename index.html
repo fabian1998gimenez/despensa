@@ -78,7 +78,7 @@ main{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 48px}
 .cajaw{text-decoration:none;display:flex;align-items:center;gap:8px;font-size:14px;padding:6px 10px;border-radius:99px;background:#ffffff14;color:#fff;white-space:nowrap}.cajaw i{width:9px;height:9px;border-radius:50%;background:#43d496}.cajaw.off i{background:#ff4f8f}
 .adm{}body:not(.admin) .adm{display:none!important}
 @media(max-width:760px){
- .tabs{display:none}.top h1{font-size:17px}.top small{display:none}.who .wn{display:none}.who{gap:6px}.cajaw{padding:6px 8px}.who .btn{padding:0 10px}
+ .tabs{display:none}.top h1{font-size:17px}.top small{display:none}.who .wn{display:none}.who{gap:6px}.cajaw{padding:6px 8px}.cajaw span{font-size:13px}.who .btn{padding:0 10px}
  main{padding:14px 12px calc(96px + env(safe-area-inset-bottom))}
  .vh h2{font-size:24px}
  .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
@@ -170,9 +170,33 @@ tr.low td:first-child{box-shadow:inset 4px 0 var(--warn)}tr.out td:first-child{b
  .cartbar.show{display:flex;position:fixed;left:10px;right:10px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:19;background:var(--pri);color:var(--onpri);border-radius:12px;padding:10px 14px;align-items:center;justify-content:space-between;box-shadow:0 8px 24px rgb(0 0 0/.25);border:0;font-weight:700;min-height:52px;cursor:pointer}
 }
 </style>
+<style>
+.pgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.pgrid .card{padding:16px}.pgrid h3{font-size:17px;margin-bottom:12px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.cols{display:flex;align-items:flex-end;gap:4px;height:190px;padding-top:18px}
+.cols .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.cols .c i{display:block;width:100%;max-width:34px;background:var(--pri);border-radius:5px 5px 0 0;min-height:2px;position:relative}
+.cols .c i.z{background:var(--line)}
+.cols .c em{font-style:normal;font-size:11px;color:var(--mute);margin-top:4px;white-space:nowrap}
+.cols .c b{font-size:10.5px;color:var(--mute);font-weight:500;margin-bottom:3px;white-space:nowrap}
+.lowl{display:grid;gap:6px}.lowi{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.lowi:last-child{border-bottom:0}
+.lowi b{display:block;line-height:1.25}.lowi span{font-size:13px;color:var(--mute)}
+.kpi .up{color:var(--ok)}.kpi .dn{color:var(--acc)}
+@media(max-width:900px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.cols .c b{display:none}}
+</style>
+<section class="view" id="v-panel">
+ <div class="vh"><div><h2 id="pTitle">Panel del día</h2><p class="mute" id="pSub"></p></div><div class="seg" id="pPer" style="flex:0 1 420px"></div></div>
+ <div class="kpis" id="pK"></div>
+ <div class="pgrid"><div class="card"><h3><span id="pChT">Ventas por hora</span><span class="mute" style="font-size:13px;font-weight:500">Ingreso neto</span></h3><div class="cols" id="pCh"></div></div>
+ <div class="card"><h3>Stock mínimo <a href="#inventario" class="mute" style="font-size:13px;font-weight:500">Ver inventario</a></h3><div class="lowl" id="pLow"></div></div></div>
+ <div class="pgrid"><div class="card"><h3>Productos de mayor venta <span class="mute" style="font-size:13px;font-weight:500" id="pTopS"></span></h3><div id="pTop"></div></div>
+ <div class="card"><h3>Para tener en cuenta</h3><div id="pInfo" style="display:grid;gap:8px"></div></div></div>
+</section>
+
 <section class="view" id="v-vender">
  <div class="vh"><div><h2>Vender</h2><p class="mute">Tocá un producto para agregarlo. Las promociones se aplican solas.</p></div></div>
- <div class="card cajaoff" id="needCaja" hidden><h3>Abrí tu caja para empezar</h3><p class="mute" style="margin:0">Indicá con cuánto efectivo empezás el turno.</p><label>Monto inicial en caja (Gs.)<input id="openAmt" inputmode="numeric" placeholder="0"></label><button class="btn pri" id="openB">Abrir caja</button></div>
+ <div class="card cajaoff" id="needCaja" hidden><h3>Abrí tu caja para empezar</h3><p class="mute" style="margin:0">Indicá con cuánto efectivo empezás el turno.</p><label>Monto inicial en caja (Gs.)<input id="openAmt" inputmode="numeric" placeholder="0"></label><div id="arqAw"></div><button class="btn pri" id="openB">Abrir caja</button></div>
  <div class="pos">
   <div>
    <div class="bar"><input class="grow" id="pq" type="search" placeholder="Buscar producto o código" aria-label="Buscar producto"><label style="flex:0 0 92px">Cantidad<input id="pqty" type="number" inputmode="numeric" min="1" value="1"></label><select id="pcat" aria-label="Categoría"></select></div>
@@ -196,7 +220,8 @@ tr.low td:first-child{box-shadow:inset 4px 0 var(--warn)}tr.out td:first-child{b
 </section>
 
 <section class="view" id="v-inventario">
- <div class="vh"><div><h2>Inventario</h2><p class="mute" id="invSub"></p></div><button class="btn pri adm" id="newP">+ Nuevo producto</button></div>
+ <div class="vh"><div><h2>Inventario</h2><p class="mute" id="invSub"></p></div><div class="btns" style="flex:0 1 auto"><button class="btn pri" id="facB">Cargar con foto de factura</button><button class="btn" id="facL">Facturas cargadas</button><button class="btn adm" id="newP">+ Nuevo producto</button></div></div>
+ <input type="file" id="facF" accept="image/*" capture="environment" hidden>
  <div class="kpis" id="invK"></div>
  <div class="bar"><input class="grow" id="iq" type="search" placeholder="Buscar por nombre, código o categoría" aria-label="Buscar"><select id="icat" aria-label="Categoría"></select><label class="chk"><input type="checkbox" id="ilow"> Solo stock bajo o agotado</label></div>
  <div class="card"><table class="stack" id="invT"><thead><tr><th>Código</th><th>Producto</th><th class="num adm">Costo</th><th class="num">Precio</th><th>Promo</th><th class="num">Stock</th><th class="num">Mínimo</th><th class="num adm">Valor a costo</th><th></th></tr></thead><tbody></tbody></table></div>
@@ -282,6 +307,20 @@ tr.low td:first-child{box-shadow:inset 4px 0 var(--warn)}tr.out td:first-child{b
 <style>
 dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100% - 20px));max-height:calc(100dvh - 24px);background:var(--panel);color:var(--ink);box-shadow:0 24px 64px rgb(0 0 0/.35)}
 dialog::backdrop{background:rgb(4 10 29/.55)}
+dialog.wide{width:min(860px,calc(100% - 20px))}
+.arq{border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.arq summary{cursor:pointer;padding:12px 14px;font-weight:500;min-height:44px;display:flex;align-items:center}
+.arqg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:0 14px 10px}
+.arqg label{display:grid;grid-template-columns:minmax(0,1fr) 84px;align-items:center;gap:8px;color:var(--ink);font-size:14px}
+.arqg label span{white-space:nowrap}.arqg input{text-align:center;padding:4px;min-height:40px}
+.arqt{padding:10px 14px;border-top:1px solid var(--line);display:flex;justify-content:space-between}
+.frows{display:grid;gap:8px}
+.frow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr) 90px 120px 28px;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px}
+body:not(.admin) .frow{grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr) 90px 28px}
+.frow.off{opacity:.5}.frow .fd{font-size:14px;line-height:1.3}.frow .fd span{display:block;color:var(--mute);font-size:12.5px}
+.frow .fd .nt{color:var(--warn)}.frow input,.frow select{min-height:40px;padding:4px 8px}.frow input[type=checkbox]{width:22px;min-height:22px}
+.fimg{max-width:100%;border-radius:10px;border:1px solid var(--line)}
+@media(max-width:760px){.arqg{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;padding:0 10px 10px}.arqg label{grid-template-columns:minmax(0,1fr) 56px;font-size:13px;gap:4px}.frow,body:not(.admin) .frow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.frow .fd{grid-column:1/-1}.frow input[type=checkbox]{justify-self:end}}
 #dlgf{padding:20px;display:grid;gap:14px}#dlgf h3{font-size:22px}#dlgf p{margin:0}
 .fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fg .w{grid-column:1/-1}
 .dact{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;position:sticky;bottom:-20px;background:var(--panel);padding:10px 0 4px}
@@ -311,19 +350,19 @@ const DAY=864e5;
 const METHODS={efectivo:'Efectivo',transferencia:'Transferencia',tarjeta:'Tarjeta',qr:'QR / Billetera',credito:'Crédito'};
 const MT={alta:'Alta de producto',repo:'Reposición',venta:'Venta',ajuste:'Ajuste de stock',anul:'Anulación de venta',baja:'Baja de producto',envase:'Envases'};
 const ROL={admin:'Administrador',empleado:'Empleado',pendiente:'Pendiente',inactivo:'Inactivo'};
-const IC={vender:'<path d="M3 4h2l2.4 11h11l2-8H6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9" cy="19.5" r="1.6" fill="currentColor"/><circle cx="17" cy="19.5" r="1.6" fill="currentColor"/>',inventario:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',credito:'<circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M15.5 4.8a3.4 3.4 0 010 6.4M18 14.8c2 .7 3.2 2.4 3.6 5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',envases:'<path d="M10 2h4v3l1.5 2.5V21a1 1 0 01-1 1h-5a1 1 0 01-1-1V7.5L10 5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 12h7" stroke="currentColor" stroke-width="1.8"/>',caja:'<rect x="3" y="9" width="18" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 9V5h10v4M3 14h18" fill="none" stroke="currentColor" stroke-width="1.8"/>',historial:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',ajustes:'<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',mas:'<circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/>'};
-const VIEWS=[['vender','Vender'],['inventario','Inventario'],['credito','Crédito'],['envases','Envases'],['caja','Caja'],['historial','Historial'],['ajustes','Ajustes',1]];
-const MOB=[['vender','Vender'],['inventario','Stock'],['credito','Crédito'],['caja','Caja'],['mas','Más']];
+const IC={panel:'<rect x="3" y="3" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="3" width="8" height="5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="10" width="8" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="13" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/>',vender:'<path d="M3 4h2l2.4 11h11l2-8H6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9" cy="19.5" r="1.6" fill="currentColor"/><circle cx="17" cy="19.5" r="1.6" fill="currentColor"/>',inventario:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',credito:'<circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M15.5 4.8a3.4 3.4 0 010 6.4M18 14.8c2 .7 3.2 2.4 3.6 5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',envases:'<path d="M10 2h4v3l1.5 2.5V21a1 1 0 01-1 1h-5a1 1 0 01-1-1V7.5L10 5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 12h7" stroke="currentColor" stroke-width="1.8"/>',caja:'<rect x="3" y="9" width="18" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 9V5h10v4M3 14h18" fill="none" stroke="currentColor" stroke-width="1.8"/>',historial:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',ajustes:'<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',mas:'<circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/>'};
+const VIEWS=[['panel','Panel',1],['vender','Vender'],['inventario','Inventario'],['credito','Crédito'],['envases','Envases'],['caja','Caja'],['historial','Historial'],['ajustes','Ajustes',1]];
+const MOB_E=[['vender','Vender'],['inventario','Stock'],['credito','Crédito'],['caja','Caja'],['mas','Más']],MOB_A=[['panel','Panel'],['vender','Vender'],['inventario','Stock'],['credito','Crédito'],['mas','Más']];
 
 if(!window.supabase){document.getElementById('boot').textContent='No se pudo cargar el sistema. Revisá tu conexión a internet y recargá la página.';throw new Error('sin supabase')}
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
-let me=null,D={cfg:{},prods:[],costos:{},clis:[],cuenta:[],ventas:[],vcost:{},movs:[],gars:[],cajas:[],users:[]};
+let me=null,D={facs:[],cfg:{},prods:[],costos:{},clis:[],cuenta:[],ventas:[],vcost:{},movs:[],gars:[],cajas:[],users:[]};
 let cart=[],method='efectivo',per='hoy',sub='ventas',chan=null,miCaja=null;
 const isA=()=>me&&me.rol==='admin';
 
 /* ---------- utilidades ---------- */
 let tt;function toast(m,k){const e=$('#toast');e.textContent=m;e.className='on '+(k||'');clearTimeout(tt);tt=setTimeout(()=>e.className='',3200)}
-function modal(html,onOk){const d=$('#dlg'),f=$('#dlgf');f.innerHTML=html;f.onsubmit=async e=>{e.preventDefault();if(!onOk){d.close();return}const b=f.querySelector('.dact .pri,.dact .danger');if(b)b.disabled=true;try{const r=await onOk(f);if(r!==false)d.close()}catch(err){toast(err.message,'bad')}finally{if(b)b.disabled=false}};f.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>d.close());if(!d.open)d.showModal();const i=f.querySelector('input:not([type=hidden]),select');if(i&&matchMedia('(hover:hover)').matches)i.focus()}
+function modal(html,onOk,wide){const d=$('#dlg'),f=$('#dlgf');d.classList.toggle('wide',!!wide);f.innerHTML=html;f.onsubmit=async e=>{e.preventDefault();if(!onOk){d.close();return}const b=f.querySelector('.dact .pri,.dact .danger');if(b)b.disabled=true;try{const r=await onOk(f);if(r!==false)d.close()}catch(err){toast(err.message,'bad')}finally{if(b)b.disabled=false}};f.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>d.close());if(!d.open)d.showModal();const i=f.querySelector('input:not([type=hidden]),select');if(i&&matchMedia('(hover:hover)').matches)i.focus()}
 function ask(title,msg,ok,danger){return new Promise(r=>{modal(`<h3>${esc(title)}</h3><p>${esc(msg)}</p><div class="dact"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn ${danger?'danger':'pri'}">${esc(ok)}</button></div>`,()=>{r(true)});$('#dlg').addEventListener('close',()=>r(false),{once:true})})}
 const opts=(a,sel)=>a.map(([v,l])=>`<option value="${esc(v)}"${String(v)===String(sel)?' selected':''}>${esc(l)}</option>`).join('');
 const fmtIn=e=>{const v=num(e.target.value);e.target.value=v?nf.format(v):''};
@@ -367,12 +406,12 @@ async function load(){
  const q=(t,f)=>f(sb.from(t).select('*')).then(r=>{if(r.error)throw r.error;return r.data});
  const id=x=>x;
  try{
-  const[cfg,prods,clis,cuenta,ventas,movs,gars,cajas,users,costos,vcost]=await Promise.all([
+  const[cfg,prods,clis,cuenta,ventas,movs,gars,cajas,users,costos,vcost,facs]=await Promise.all([
    q('config',id),q('productos',x=>x.eq('activo',true).order('nombre')),q('clientes',x=>x.eq('activo',true).order('nombre')),
    q('cuenta',x=>x.order('fecha')),q('ventas',x=>x.order('fecha',{ascending:false}).limit(3000)),q('movimientos',x=>x.order('id',{ascending:false}).limit(1500)),
    q('garantias',x=>x.order('fecha',{ascending:false})),q('cajas',x=>x.order('apertura',{ascending:false}).limit(300)),q('perfiles',x=>x.order('creado')),
-   isA()?q('costos',id):Promise.resolve([]),isA()?q('venta_costos',id):Promise.resolve([])]);
-  D={cfg:cfg[0]||{},prods,clis,cuenta,ventas,movs,gars,cajas,users,costos:Object.fromEntries(costos.map(c=>[c.producto_id,+c.costo])),vcost:Object.fromEntries(vcost.map(c=>[c.venta_id,+c.costo]))};
+   isA()?q('costos',id):Promise.resolve([]),isA()?q('venta_costos',id):Promise.resolve([]),q('facturas',x=>x.order('fecha',{ascending:false}).limit(200))]);
+  D={cfg:cfg[0]||{},prods,clis,cuenta,ventas,movs,gars,cajas,users,facs,costos:Object.fromEntries(costos.map(c=>[c.producto_id,+c.costo])),vcost:Object.fromEntries(vcost.map(c=>[c.venta_id,+c.costo]))};
   miCaja=D.cajas.find(c=>c.usuario===me.id&&!c.cierre)||null;
   const cur=D.users.find(u=>u.id===me.id);if(cur&&cur.rol!==me.rol){location.reload();return}
   renderAll();
@@ -385,19 +424,19 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&!$('m
 function buildNav(){
  const vs=VIEWS.filter(v=>!v[2]||isA());
  $('#tabs').innerHTML=vs.map(([k,l])=>`<a href="#${k}" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${l}</a>`).join('');
- $('#bnav').innerHTML=MOB.map(([k,l])=>`<a href="#${k}" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg><span>${l}</span></a>`).join('');
- $('#morel').innerHTML=[['envases','Envases y garantías'],['historial','Historial y movimientos'],...(isA()?[['ajustes','Ajustes, usuarios y exportar']]:[])].map(([k,l])=>`<a class="card" href="#${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${l}</a>`).join('')+`<button class="btn" data-out style="min-height:52px">Cerrar sesión</button>`;
+ $('#bnav').innerHTML=(isA()?MOB_A:MOB_E).map(([k,l])=>`<a href="#${k}" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg><span>${l}</span></a>`).join('');
+ $('#morel').innerHTML=[...(isA()?[['caja','Mi caja']]:[]),['envases','Envases y garantías'],['historial','Historial y movimientos'],...(isA()?[['ajustes','Ajustes, usuarios y exportar']]:[])].map(([k,l])=>`<a class="card" href="#${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${l}</a>`).join('')+`<button class="btn" data-out style="min-height:52px">Cerrar sesión</button>`;
  $('#masU').textContent=`${me.nombre||me.email} · ${ROL[me.rol]}`;
 }
-function route(){let v=(location.hash||'').slice(1);const ok=[...VIEWS.filter(x=>!x[2]||isA()).map(x=>x[0]),'mas'];if(!ok.includes(v))v='vender';
- $$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===v||(v==='envases'||v==='historial'||v==='ajustes')&&a.dataset.v==='mas'&&a.closest('.bnav')));
+function route(){let v=(location.hash||'').slice(1);const ok=[...VIEWS.filter(x=>!x[2]||isA()).map(x=>x[0]),'mas'];if(!ok.includes(v))v=isA()?'panel':'vender';
+ $$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===v||(v==='envases'||v==='historial'||v==='ajustes'||(isA()&&v==='caja'))&&a.dataset.v==='mas'&&a.closest('.bnav')));
  if(v==='caja')renderCaja();renderCartbar(v)}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 
 function renderAll(){
  $$('.bizN').forEach(e=>e.textContent=D.cfg.negocio||'Despensa Santa Clara');document.title=D.cfg.negocio||'Despensa Santa Clara';
- const w=$('#cajaW');w.classList.toggle('off',!miCaja);w.querySelector('span').textContent=miCaja?'Caja abierta':'Caja cerrada';w.title=w.querySelector('span').textContent;
- renderPOS();renderCart();renderInv();renderCli();renderEnv();renderHist();renderAjustes();
+ const w=$('#cajaW');w.classList.toggle('off',!miCaja);w.querySelector('span').textContent=miCaja?'Abierta':'Cerrada';w.title=w.querySelector('span').textContent;
+ renderPOS();renderCart();renderInv();renderCli();renderEnv();renderHist();renderAjustes();if(isA())renderPanel();
  if(location.hash==='#caja')renderCaja();
 }
 
@@ -462,7 +501,7 @@ $('#qCli').onclick=()=>cliForm(null,id=>{renderCart();$('#cliSel').value=id;updT
 $('#clr').onclick=async()=>{if(cart.length&&await ask('Vaciar carrito','¿Quitar todos los productos?','Vaciar',true)){resetSale();renderPOS();renderCart()}};
 $('#cartbar').onclick=()=>$('#cart').scrollIntoView({behavior:'smooth'});
 $('#openAmt').addEventListener('input',fmtIn);
-$('#openB').onclick=async()=>{try{await rpc('abrir_caja',{monto:num($('#openAmt').value)});toast('Caja abierta. ¡Buenas ventas!');await load()}catch(e){toast(e.message,'bad')}};
+$('#openB').onclick=async()=>{try{await rpc('abrir_caja',{monto:num($('#openAmt').value),detalle:arqDet($('#arqA'))});toast('Caja abierta. ¡Buenas ventas!');await load()}catch(e){toast(e.message,'bad')}};
 function resetSale(){cart=[];['#rec','#mixP','#trC','#trG','#garM','#garN','#comp'].forEach(s=>$(s).value='')}
 $('#sell').onclick=async()=>{
  const k=calc();if(!cart.length)return;
@@ -610,16 +649,16 @@ $('#envAdj').onclick=()=>modal(`<h3>Ajustar envases vacíos</h3><p class="mute">
 /* ---------- caja ---------- */
 async function renderCaja(){
  const b=$('#cajaBody');
- if(!miCaja){$('#cajaSub').textContent='No tenés una caja abierta.';b.innerHTML=`<div class="card cajaoff" style="margin:0"><h3>Abrir caja</h3><label>Monto inicial (Gs.)<input id="oa2" inputmode="numeric" placeholder="0"></label><button class="btn pri" id="ob2">Abrir caja</button></div>`;$('#oa2').addEventListener('input',fmtIn);$('#ob2').onclick=async()=>{try{await rpc('abrir_caja',{monto:num($('#oa2').value)});toast('Caja abierta');await load();renderCaja()}catch(e){toast(e.message,'bad')}}}
+ if(!miCaja){$('#cajaSub').textContent='No tenés una caja abierta.';b.innerHTML=`<div class="card cajaoff" style="margin:0"><h3>Abrir caja</h3><label>Monto inicial (Gs.)<input id="oa2" inputmode="numeric" placeholder="0"></label>${arqHTML('arqB')}<button class="btn pri" id="ob2">Abrir caja</button></div>`;$('#oa2').addEventListener('input',fmtIn);arqBind('arqB','#oa2');$('#ob2').onclick=async()=>{try{await rpc('abrir_caja',{monto:num($('#oa2').value),detalle:arqDet($('#arqB'))});toast('Caja abierta');await load();renderCaja()}catch(e){toast(e.message,'bad')}}}
  else{$('#cajaSub').textContent=`Abierta el ${fd(miCaja.apertura)} a las ${ft(miCaja.apertura)} por ${miCaja.usuario_nombre}`;b.innerHTML='<div class="empty">Calculando…</div>';
   try{const r=await rpc('resumen_caja',{cid:miCaja.id});const pm=r.por_metodo||{};
    b.innerHTML=`<div class="kpis"><div class="kpi"><span>Efectivo esperado en caja</span><b>${gs(r.esperado)}</b><small>Inicial ${gs(r.inicial)}</small></div><div class="kpi"><span>Ventas en efectivo</span><b>${gs(r.ventas_efectivo)}</b><small>${r.ventas} venta${r.ventas==1?'':'s'} en total</small></div><div class="kpi"><span>Cobros de crédito</span><b>${gs(r.cobros_efectivo)}</b><small>Efectivo · otros medios ${gs(r.cobros_otros)}</small></div><div class="kpi"><span>Garantías devueltas</span><b>${gs(r.garantias_devueltas)}</b><small>Salió de la caja</small></div></div>
    <div class="two"><div class="card"><h3>Ventas del turno por método</h3>${Object.keys(METHODS).map(k=>`<div class="hb"><span>${METHODS[k]}</span><span></span><b class="num">${gs(pm[k]||0)}</b></div>`).join('')}</div><div class="card" style="display:grid;gap:10px;align-content:start"><h3>Cerrar caja</h3><p class="mute" style="margin:0">Contá el efectivo y cargalo. El sistema calcula la diferencia.</p><button class="btn pri" id="cb">Cerrar caja</button></div></div>`;
-   $('#cb').onclick=()=>modal(`<h3>Cerrar caja</h3><p>Efectivo esperado: <b>${gs(r.esperado)}</b></p><div class="fg"><label class="w">Efectivo contado (Gs.)<input name="c" inputmode="numeric" required></label><label class="w">Nota<input name="n" maxlength="120" placeholder="Opcional"></label><p class="w" id="difT"></p></div><div class="dact"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Cerrar caja</button></div>`,async f=>{const c=num(f.elements.c.value);const x=await rpc('cerrar_caja',{contado:c,nota:f.elements.n.value});toast(x.diferencia==0?'Caja cerrada sin diferencias':`Caja cerrada · diferencia ${gs(x.diferencia)}`,x.diferencia==0?'':'bad');await load();renderCaja()});
-   const ci=$('#dlgf input[name=c]');if(ci)ci.addEventListener('input',e=>{fmtIn(e);const d=num(e.target.value)-r.esperado;$('#difT').innerHTML=e.target.value?(d===0?'<span class="in">Sin diferencia</span>':`Diferencia: <b class="${d>0?'in':'outq'}">${d>0?'sobran':'faltan'} ${gs(Math.abs(d))}</b>`):''});
+   $('#cb').onclick=()=>modal(`<h3>Cerrar caja</h3><p>Efectivo esperado: <b>${gs(r.esperado)}</b></p><div class="fg"><label class="w">Efectivo contado (Gs.)<input name="c" id="cc" inputmode="numeric" required></label><div class="w">${arqHTML('arqC')}</div><label class="w">Nota<input name="n" maxlength="120" placeholder="Opcional"></label><p class="w" id="difT"></p></div><div class="dact"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Cerrar caja</button></div>`,async f=>{const c=num(f.elements.c.value);const x=await rpc('cerrar_caja',{contado:c,nota:f.elements.n.value,detalle:arqDet($('#arqC'))});toast(x.diferencia==0?'Caja cerrada sin diferencias':`Caja cerrada · diferencia ${gs(x.diferencia)}`,x.diferencia==0?'':'bad');await load();renderCaja()});
+   arqBind('arqC','#cc');const ci=$('#dlgf input[name=c]');if(ci)ci.addEventListener('input',e=>{fmtIn(e);const d=num(e.target.value)-r.esperado;$('#difT').innerHTML=e.target.value?(d===0?'<span class="in">Sin diferencia</span>':`Diferencia: <b class="${d>0?'in':'outq'}">${d>0?'sobran':'faltan'} ${gs(Math.abs(d))}</b>`):''});
   }catch(e){b.innerHTML=`<div class="note bad">${esc(e.message)}</div>`}}
  const cl=D.cajas.filter(c=>c.cierre);$('#cajasH').textContent=isA()?'Cajas de todos los usuarios':'Mis cajas anteriores';
- $('#cjT tbody').innerHTML=cl.length?cl.map(c=>`<tr><td data-l="Usuario">${esc(c.usuario_nombre)}</td><td data-l="Apertura" class="nw">${fd(c.apertura)} ${ft(c.apertura)}</td><td data-l="Cierre" class="nw">${fd(c.cierre)} ${ft(c.cierre)}</td><td class="num" data-l="Inicial">${gs(c.monto_inicial)}</td><td class="num" data-l="Esperado">${gs(c.esperado)}</td><td class="num" data-l="Contado">${gs(c.contado)}</td><td class="num ${+c.diferencia<0?'outq':+c.diferencia>0?'in':''}" data-l="Diferencia">${+c.diferencia===0?'Sin diferencia':gs(c.diferencia)}</td></tr>`).join(''):'<tr><td class="full empty" colspan="7">Todavía no hay cajas cerradas.</td></tr>';
+ $('#cjT tbody').innerHTML=cl.length?cl.map(c=>`<tr><td data-l="Usuario">${esc(c.usuario_nombre)}</td><td data-l="Apertura" class="nw">${fd(c.apertura)} ${ft(c.apertura)}</td><td data-l="Cierre" class="nw">${fd(c.cierre)} ${ft(c.cierre)}</td><td class="num" data-l="Inicial" title="${esc(arqTxt(c.detalle_apertura))}">${gs(c.monto_inicial)}${c.detalle_apertura?' <span class="chip">detalle</span>':''}</td><td class="num" data-l="Esperado">${gs(c.esperado)}</td><td class="num" data-l="Contado" title="${esc(arqTxt(c.detalle_cierre))}">${gs(c.contado)}${c.detalle_cierre?' <span class="chip">detalle</span>':''}</td><td class="num ${+c.diferencia<0?'outq':+c.diferencia>0?'in':''}" data-l="Diferencia">${+c.diferencia===0?'Sin diferencia':gs(c.diferencia)}</td></tr>`).join(''):'<tr><td class="full empty" colspan="7">Todavía no hay cajas cerradas.</td></tr>';
 }
 
 /* ---------- historial ---------- */
@@ -670,6 +709,97 @@ $$('[data-x]').forEach(b=>b.onclick=()=>{const k=b.dataset.x,t=today();
  if(k==='gar')dl(`garantias-${t}.csv`,csv(['Fecha','A nombre de','Envases chicos','Envases grandes','Monto','Estado','Devuelta'],D.gars.map(g=>[fd(g.fecha),g.nombre,g.envases_chica,g.envases_grande,g.monto,g.estado,g.devuelta_fecha?fd(g.devuelta_fecha):''])));
  if(k==='cajas')dl(`cajas-${t}.csv`,csv(['Usuario','Apertura','Cierre','Inicial','Esperado','Contado','Diferencia','Nota'],D.cajas.map(c=>[c.usuario_nombre,fd(c.apertura)+' '+ft(c.apertura),c.cierre?fd(c.cierre)+' '+ft(c.cierre):'Abierta',c.monto_inicial,c.esperado,c.contado,c.diferencia,c.nota])));
 });
+
+
+/* ---------- arqueo de billetes y monedas ---------- */
+const DEN=[[100000,'Billete'],[50000,'Billete'],[20000,'Billete'],[10000,'Billete'],[5000,'Billete'],[2000,'Billete'],[1000,'Moneda'],[500,'Moneda'],[100,'Moneda'],[50,'Moneda']];
+function arqHTML(id){return `<details class="arq" id="${id}"><summary>Contar billetes y monedas (opcional)</summary><div class="arqg">${DEN.map(([v,t])=>`<label><span>${t} ${nf.format(v)}</span><input type="number" inputmode="numeric" min="0" data-d="${v}" placeholder="0" aria-label="Cantidad de ${t.toLowerCase()}s de ${nf.format(v)}"></label>`).join('')}</div><div class="arqt"><span>Total contado</span><b>Gs. 0</b></div></details>`}
+function arqSum(r){return r?[...r.querySelectorAll('[data-d]')].reduce((a,i)=>a+num(i.value)*+i.dataset.d,0):0}
+function arqDet(r){if(!r)return null;const o={};r.querySelectorAll('[data-d]').forEach(i=>{const n=num(i.value);if(n)o[i.dataset.d]=n});return Object.keys(o).length?o:null}
+function arqTxt(d){if(!d)return'';return Object.entries(d).sort((a,b)=>b[0]-a[0]).map(([v,n])=>`${n} × ${nf.format(v)}`).join(' · ')}
+function arqBind(id,target){const r=$('#'+id);if(!r)return;r.addEventListener('input',e=>{if(!e.target.dataset.d)return;const t=arqSum(r);r.querySelector('.arqt b').textContent=gs(t);const tg=$(target);tg.value=t?nf.format(t):'';tg.dispatchEvent(new Event('input',{bubbles:true}))})}
+$('#arqAw').innerHTML=arqHTML('arqA');arqBind('arqA','#openAmt');
+
+/* ---------- carga de stock con foto de factura ---------- */
+function shrink(file){return new Promise((ok,bad)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const m=1800,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>{if(!b)return bad(new Error('No se pudo procesar la foto'));const fr=new FileReader();fr.onload=()=>ok({blob:b,b64:String(fr.result).split(',')[1]});fr.readAsDataURL(b)},'image/jpeg',.85)};im.onerror=()=>bad(new Error('No se pudo abrir la imagen'));im.src=u})}
+$('#facB').onclick=()=>$('#facF').click();
+$('#facF').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
+ modal(`<h3>Leyendo la factura…</h3><p class="mute">La inteligencia artificial está leyendo la foto. Tarda entre 5 y 20 segundos.</p><div class="dact"><button type="button" class="btn ghost" data-close>Cancelar</button></div>`);
+ let cancel=false;$('#dlg').addEventListener('close',()=>{cancel=true},{once:true});
+ try{const{blob,b64}=await shrink(file);
+  const{data,error}=await sb.functions.invoke('leer-factura',{body:{imagen:b64,mime:'image/jpeg'}});
+  if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(x){}throw new Error(m)}
+  if(data&&data.error)throw new Error(data.error);
+  if(!cancel)facReview(data||{},blob)}
+ catch(err){if($('#dlg').open)$('#dlg').close();toast(errMsg(err.message),'bad')}};
+function facReview(d,blob){
+ const items=Array.isArray(d.items)?d.items:[],url=URL.createObjectURL(blob);
+ const po=opts([['','— No cargar —'],...D.prods.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(p=>[p.id,`${p.nombre} (${p.sku})`])],'');
+ const rows=items.map((it,i)=>{const p=it.sku?D.prods.find(x=>x.sku.toUpperCase()===String(it.sku).toUpperCase()):null,u=Math.max(0,Math.round(+it.unidades||+it.cantidad_factura||0));
+  return`<div class="frow" data-i="${i}"><div class="fd"><b>${esc(it.descripcion||'(sin descripción)')}</b><span>En factura: ${esc(it.cantidad_factura??'')}${it.precio_unitario?` · ${gs(it.precio_unitario)} c/u`:''}${it.confianza&&it.confianza!=='alta'?` · lectura ${esc(it.confianza)}`:''}</span>${it.nota?`<span class="nt">${esc(it.nota)}</span>`:''}${!p?'<span class="nt">Elegí el producto del sistema</span>':''}</div>
+  <select aria-label="Producto del sistema">${po.replace(`value="${p?p.id:''}"`,`value="${p?p.id:''}" selected`)}</select>
+  <input type="number" inputmode="numeric" min="0" value="${u}" aria-label="Unidades que entran">
+  ${isA()?`<input inputmode="numeric" value="${it.precio_unitario?nf.format(Math.round(it.precio_unitario)):''}" placeholder="Costo c/u" aria-label="Costo por unidad">`:''}
+  <input type="checkbox" ${p&&u?'checked':''} aria-label="Cargar esta línea"></div>`}).join('');
+ modal(`<h3>Revisá la factura antes de cargar</h3><p class="mute">Controlá cada línea: producto, unidades que entran al stock${isA()?' y costo por unidad':''}. Solo se cargan las líneas marcadas.</p>
+ <div class="fg"><label>Proveedor<input name="prov" maxlength="80" value="${esc(d.proveedor||'')}"></label><label>N° de factura<input name="nro" maxlength="40" value="${esc(d.numero||'')}"></label><label>Fecha de la factura<input name="ff" type="date" value="${esc(/^\d{4}-\d\d-\d\d$/.test(d.fecha||'')?d.fecha:'')}"></label><label>Total de la factura (Gs.)<input name="tot" inputmode="numeric" value="${d.total?nf.format(Math.round(d.total)):''}"></label></div>
+ <details><summary class="mute" style="cursor:pointer;min-height:36px">Ver foto</summary><img class="fimg" src="${url}" alt="Foto de la factura"></details>
+ <div class="frows">${rows||'<div class="note wn">No se encontraron productos en la foto. Probá con una foto más nítida y de frente.</div>'}</div>
+ <p class="note" id="fSum"></p>
+ <div class="dact"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri" ${items.length?'':'disabled'}>Cargar al stock</button></div>`,async f=>{
+  const sel=[...f.querySelectorAll('.frow')].map(r=>{const[s,q,c]=[r.querySelector('select'),r.querySelectorAll('input')[0],isA()?r.querySelectorAll('input')[1]:null];return{on:r.querySelector('input[type=checkbox]').checked,pid:s.value,cant:num(q.value),costo:c?num(c.value)||null:null,descripcion:items[+r.dataset.i].descripcion}}).filter(x=>x.on&&x.pid&&x.cant>0);
+  if(!sel.length){toast('Marcá al menos una línea con producto y unidades','bad');return false}
+  let foto=null;try{const path=`${new Date().getFullYear()}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;const{error}=await sb.storage.from('facturas').upload(path,blob,{contentType:'image/jpeg'});if(!error)foto=path}catch(x){}
+  await rpc('reponer_factura',{d:{proveedor:f.elements.prov.value,numero:f.elements.nro.value,fecha_factura:f.elements.ff.value||null,total:num(f.elements.tot.value)||null,foto,items:sel.map(({on,...x})=>x)}});
+  URL.revokeObjectURL(url);toast(`Factura cargada: ${sel.reduce((a,x)=>a+x.cant,0)} unidades en ${sel.length} producto${sel.length>1?'s':''}`+(foto?'':' (sin foto guardada)'));await load()},true);
+ const upd=()=>{const f=$('#dlgf'),rs=[...f.querySelectorAll('.frow')];rs.forEach(r=>{const ok=r.querySelector('input[type=checkbox]').checked;r.classList.toggle('off',!ok)});const on=rs.filter(r=>r.querySelector('input[type=checkbox]').checked&&r.querySelector('select').value);const u=on.reduce((a,r)=>a+num(r.querySelectorAll('input')[0].value),0);$('#fSum').textContent=`Se van a cargar ${u} unidades en ${on.length} producto${on.length===1?'':'s'}.`+(isA()?` Costo total: ${gs(on.reduce((a,r)=>a+num(r.querySelectorAll('input')[0].value)*num((r.querySelectorAll('input')[1]||{}).value),0))}.`:'')};
+ const f=$('#dlgf');f.addEventListener('input',e=>{if(e.target.matches('.frow input[inputmode=numeric]:not([type=number]),input[name=tot]'))fmtIn(e);if(e.target.matches('.frow select')&&e.target.value){const cb=e.target.closest('.frow').querySelector('input[type=checkbox]');cb.checked=true}upd()});upd();
+}
+$('#facL').onclick=()=>{const L=D.facs;
+ modal(`<h3>Facturas cargadas</h3>${L.length?`<div class="card scroll"><table><thead><tr><th>Fecha</th><th>Proveedor / N°</th><th class="num">Unidades</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td class="nw">${fd(x.fecha)}<div class="mute" style="font-size:12px">${esc(x.usuario_nombre||'')}</div></td><td>${esc(x.proveedor||'—')}<div class="mute" style="font-size:12px">${esc(x.numero||'')}${x.total?' · '+gs(x.total):''}</div><div class="mute" style="font-size:12px">${esc(x.items.map(i=>i.cant+' × '+i.nombre).join(', '))}</div></td><td class="num">${x.items.reduce((a,i)=>a+ +i.cant,0)}</td><td>${x.foto?`<button type="button" class="btn sm" data-ff="${esc(x.foto)}">Foto</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">Todavía no se cargaron facturas.</p>'}<div class="dact"><button class="btn pri">Cerrar</button></div>`,null,true);
+ $('#dlgf').addEventListener('click',async e=>{const b=e.target.closest('[data-ff]');if(!b)return;e.preventDefault();const{data,error}=await sb.storage.from('facturas').createSignedUrl(b.dataset.ff,600);if(error)return toast(errMsg(error.message),'bad');window.open(data.signedUrl,'_blank','noopener')})};
+
+/* ---------- panel (administrador) ---------- */
+let pper='hoy';
+const PPER=[['hoy','Hoy'],['ayer','Ayer'],['7d','7 días'],['mes','Este mes']];
+function prange(k){const n=new Date(),sod=+new Date(n.getFullYear(),n.getMonth(),n.getDate());if(k==='hoy')return[sod,sod+DAY];if(k==='ayer')return[sod-DAY,sod];if(k==='7d')return[sod-6*DAY,sod+DAY];return[+new Date(n.getFullYear(),n.getMonth(),1),sod+DAY]}
+function pstats(a,b){const inR=t=>{t=+new Date(t);return t>=a&&t<b};const vs=D.ventas.filter(s=>!s.anulada&&inR(s.fecha));
+ const neto=vs.reduce((x,s)=>x+(+s.total-+s.garantia),0),costo=vs.reduce((x,s)=>x+(D.vcost[s.id]||0),0),fiado=vs.filter(s=>s.metodo==='credito').reduce((x,s)=>x+(+s.total),0);
+ const cob=D.cuenta.filter(l=>l.tipo==='pago'&&inR(l.fecha)).reduce((x,l)=>x+ +l.monto,0);
+ return{vs,neto,costo,gan:neto-costo,fiado,cob,n:vs.length}}
+function renderPanel(){
+ $('#pPer').innerHTML=PPER.map(([k,l])=>`<button type="button" data-pp="${k}" class="${k===pper?'on':''}">${l}</button>`).join('');
+ const[a,b]=prange(pper),S=pstats(a,b),len=b-a,P2=pstats(a-len,a);
+ const lbl=PPER.find(x=>x[0]===pper)[1];$('#pTitle').textContent=pper==='hoy'?'Panel del día':'Panel · '+lbl.toLowerCase();
+ $('#pSub').textContent=pper==='hoy'||pper==='ayer'?new Date(a).toLocaleDateString('es-PY',{weekday:'long',day:'numeric',month:'long'}):`Del ${fd(a)} al ${fd(Math.min(b,Date.now())-1)}`;
+ const vs2=(x,y)=>{if(!y)return'';const p=Math.round((x-y)/Math.abs(y)*100);return` · <span class="${p>=0?'up':'dn'}">${p>=0?'▲':'▼'} ${Math.abs(p)}%</span> vs. período anterior`};
+ const marg=S.neto?Math.round(S.gan/S.neto*100):0,cobrado=S.neto-S.fiado+S.cob;
+ $('#pK').innerHTML=`<div class="kpi"><span>Ingreso neto</span><b>${gs(S.neto)}</b><small>${S.n} venta${S.n===1?'':'s'}${vs2(S.neto,P2.neto)}</small></div><div class="kpi"><span>Ganancia</span><b>${gs(S.gan)}</b><small>Margen ${marg}%${vs2(S.gan,P2.gan)}</small></div><div class="kpi"><span>Dinero cobrado</span><b>${gs(cobrado)}</b><small>Incluye ${gs(S.cob)} de cobros de crédito</small></div><div class="kpi ${S.fiado?'alert':''}"><span>Vendido a crédito</span><b>${gs(S.fiado)}</b><small>Pendiente de cobro</small></div>`;
+ // gráfico
+ let bins=[];if(pper==='hoy'||pper==='ayer'){$('#pChT').textContent='Ventas por hora';const h0=7,h1=23;for(let h=h0;h<=h1;h++)bins.push({l:String(h),v:0});S.vs.forEach(s=>{const h=new Date(s.fecha).getHours();const i=Math.min(Math.max(h,h0),h1)-h0;bins[i].v+=+s.total-+s.garantia})}
+ else{$('#pChT').textContent='Ventas por día';for(let t=a;t<b;t+=DAY){const d=new Date(t);bins.push({l:pper==='7d'?d.toLocaleDateString('es-PY',{weekday:'short'}).slice(0,3):String(d.getDate()),v:0,t})}S.vs.forEach(s=>{const i=Math.floor((+new Date(s.fecha)-a)/DAY);if(bins[i])bins[i].v+=+s.total-+s.garantia})}
+ const mx=Math.max(1,...bins.map(x=>x.v)),k=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+'M':v>=1e3?Math.round(v/1e3)+'k':String(v);
+ $('#pCh').innerHTML=bins.map(x=>`<div class="c" title="${esc(x.l)}: ${gs(x.v)}"><b>${x.v?k(x.v):''}</b><i class="${x.v?'':'z'}" style="height:${x.v/mx*100}%"></i><em>${esc(x.l)}</em></div>`).join('');
+ // stock mínimo
+ const low=D.prods.filter(p=>st(p)!=='ok').sort((x,y)=>(x.stock-x.minimo)-(y.stock-y.minimo));
+ $('#pLow').innerHTML=low.length?low.slice(0,8).map(p=>`<div class="lowi"><div><b>${esc(p.nombre)}</b><span>Mínimo ${p.minimo}</span></div><span class="badge ${st(p)}">${nf.format(p.stock)}</span><button class="btn sm" data-rp="${p.id}">Reponer</button></div>`).join('')+(low.length>8?`<a href="#inventario" class="mute" style="font-size:14px">y ${low.length-8} más…</a>`:''):'<p class="mute" style="margin:0">Todo el stock está por encima del mínimo.</p>';
+ // top productos
+ const tp={};S.vs.forEach(s=>s.items.forEach(i=>{const r=tp[i.nombre]||(tp[i.nombre]={q:0,g:0});r.q+= +i.qty;r.g+= +i.qty*+i.precio}));
+ const top=Object.entries(tp).sort((x,y)=>y[1].q-x[1].q).slice(0,8),tm=Math.max(1,...top.map(x=>x[1].q));
+ $('#pTopS').textContent=top.length?'por unidades':'';
+ $('#pTop').innerHTML=top.length?top.map(([n,r],i)=>`<div class="hb" style="grid-template-columns:minmax(0,11em) minmax(0,1fr) auto"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i+1}. ${esc(n)}</span><span class="tr"><i style="width:${r.q/tm*100}%"></i></span><b class="num">${nf.format(r.q)} u. · ${gs(r.g)}</b></div>`).join(''):'<p class="mute" style="margin:0">Sin ventas en el período.</p>';
+ // info
+ const debt=D.clis.reduce((x,c)=>x+Math.max(0,saldo(c.id)),0),venc=D.clis.filter(c=>{const s=compState(c,saldo(c.id));return s&&s.cls==='bad'}).length;
+ const gp=D.gars.filter(g=>g.estado==='pendiente'),open=D.cajas.filter(c=>!c.cierre),pend=D.users.filter(u=>u.rol==='pendiente').length,nc=D.prods.filter(p=>!D.costos[p.id]).length;
+ $('#pInfo').innerHTML=[
+  open.length?`<div class="note">Cajas abiertas: <b>${esc(open.map(c=>c.usuario_nombre).join(', '))}</b></div>`:'<div class="note">No hay cajas abiertas.</div>',
+  debt?`<a class="note${venc?' bad':''}" href="#credito" style="text-decoration:none;color:inherit">Por cobrar: <b>${gs(debt)}</b>${venc?` · ${venc} compromiso${venc>1?'s':''} vencido${venc>1?'s':''}`:''}</a>`:'',
+  gp.length?`<a class="note" href="#envases" style="text-decoration:none;color:inherit">Garantías pendientes: <b>${gp.length}</b> (${gs(gp.reduce((x,g)=>x+ +g.monto,0))})</a>`:'',
+  pend?`<a class="note wn" href="#ajustes" style="text-decoration:none">${pend} usuario${pend>1?'s':''} esperando aprobación</a>`:'',
+  nc?`<a class="note wn" href="#inventario" style="text-decoration:none">${nc} producto${nc>1?'s':''} sin precio de compra: la ganancia puede salir más alta de lo real</a>`:''].join('');
+}
+$('#pPer').onclick=e=>{const b=e.target.closest('[data-pp]');if(b){pper=b.dataset.pp;renderPanel()}};
+$('#pLow').onclick=e=>{const b=e.target.closest('[data-rp]');if(b){const p=P(b.dataset.rp);if(p)repoForm(p)}};
 
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){me=null;screen('auth')}});
 start();

@@ -1,0 +1,63 @@
+// Supabase Edge Function: leer-factura
+// Recibe la foto de una factura de compra, la lee con Gemini y devuelve los
+// productos encontrados, emparejados con el catálogo de la despensa.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, s = 200) =>
+  new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    const sb = createClient(Deno.env.get("SUPABASE_URL")!, (Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY"))!, {
+      global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+    });
+    const { data: activo } = await sb.rpc("es_activo");
+    if (!activo) return json({ error: "Tu usuario no está habilitado." }, 401);
+
+    const key = Deno.env.get("GEMINI_API_KEY");
+    if (!key) return json({ error: "Falta configurar la clave de Gemini (GEMINI_API_KEY) en Supabase." }, 500);
+    const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-2.5-flash";
+
+    const { imagen, mime } = await req.json();
+    if (!imagen) return json({ error: "No llegó la imagen." }, 400);
+
+    const { data: prods } = await sb.from("productos").select("sku,nombre,categoria").eq("activo", true);
+    const catalogo = (prods ?? []).map((p) => `${p.sku} | ${p.nombre} | ${p.categoria}`).join("\n");
+
+    const prompt = `Sos un asistente que lee facturas de compra de una despensa en Paraguay (moneda: guaraníes, los puntos separan miles: "12.500" = 12500).
+Leé la factura de la imagen y devolvé SOLO un JSON con esta forma:
+{"proveedor": string|null, "numero": string|null, "fecha": "YYYY-MM-DD"|null, "total": number|null,
+ "items": [{"descripcion": string, "cantidad_factura": number, "unidades": number, "precio_unitario": number|null, "subtotal": number|null, "sku": string|null, "confianza": "alta"|"media"|"baja", "nota": string|null}]}
+Reglas:
+- Una entrada por cada línea de producto de la factura. Ignorá impuestos, descuentos globales y totales.
+- "unidades" es la cantidad de unidades sueltas que entran al stock. Si la línea viene en cajas, packs o docenas y el tamaño se ve (ej.: "x12", "CJ 24", "pack 6"), multiplicá. Si no se ve, usá la cantidad tal cual y explicalo en "nota".
+- "precio_unitario" es el costo por unidad suelta en guaraníes, sin decimales (subtotal de la línea dividido unidades si hace falta).
+- "sku": el código del producto del catálogo de la despensa que corresponde a esa línea, o null si no hay ninguno parecido. No inventes códigos.
+- Números siempre como número, sin puntos ni "Gs".
+Catálogo de la despensa (código | nombre | categoría):
+${catalogo}`;
+
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mime || "image/jpeg", data: imagen } }] }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0 },
+      }),
+    });
+    const g = await r.json();
+    if (!r.ok) return json({ error: "Gemini respondió con error: " + (g?.error?.message ?? r.status) }, 502);
+    const txt = (g.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
+    let out;
+    try { out = JSON.parse(txt.replace(/^```json\s*|\s*```$/g, "")); } catch { return json({ error: "No se pudo interpretar la factura. Probá con una foto más nítida." }, 422); }
+    return json(out);
+  } catch (e) {
+    return json({ error: String((e as Error).message ?? e) }, 500);
+  }
+});
