@@ -158,9 +158,14 @@ tr.low td:first-child{box-shadow:inset 4px 0 var(--warn)}tr.out td:first-child{b
 .qtools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tile .p{font:700 18px "Red Hat Display",sans-serif;margin-top:auto}
 .tile .s{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute)}
 .tile .pm{font-size:12.5px;color:var(--ok);font-weight:700}
-.cart{position:sticky;top:16px;padding:16px;display:grid;gap:14px}
-.cart h3{font-size:20px;display:flex;justify-content:space-between;align-items:center}
-.lines{display:grid;gap:10px;max-height:34vh;overflow:auto}
+.cart{position:sticky;top:12px;padding:0;display:flex;flex-direction:column;max-height:calc(100dvh - 24px);overflow:hidden}
+.cscroll{flex:1 1 auto;min-height:90px;overflow:auto;padding:2px 16px 10px;display:grid;gap:12px;align-content:start}
+.cfoot{flex:none;border-top:1px solid var(--line);padding:12px 16px 14px;display:grid;gap:10px;background:var(--panel);overflow:auto;max-height:68dvh}
+.cfoot .seg{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.cfoot .seg button{min-height:40px;font-size:13px;padding:0 2px}
+.cfoot .tot b{font-size:30px}.cfoot .note{padding:8px 10px}.cfoot label{font-size:13px}
+.cashrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.cashrow .quick{flex-wrap:nowrap}.cashrow .quick .btn{min-height:44px;padding:0 8px;font-size:13px}
+.cart h3{font-size:20px;display:flex;justify-content:space-between;align-items:center;padding:14px 16px 6px}
+.lines{display:grid;gap:10px}
 .line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding-bottom:10px;border-bottom:1px solid var(--line)}.line:last-child{border-bottom:0}
 .line .n{font-weight:500;line-height:1.25}.line .u{font-size:13px;color:var(--mute)}
 .step{display:flex;align-items:center;gap:4px}.step input{width:64px;text-align:center;padding:4px}.step .btn{width:40px;padding:0}
@@ -171,10 +176,11 @@ tr.low td:first-child{box-shadow:inset 4px 0 var(--warn)}tr.out td:first-child{b
 .box h4{margin:0;font-size:15px}.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .quick{display:flex;gap:6px;flex-wrap:wrap}
 .cartbar{display:none}
-.cajaoff{padding:18px;display:grid;gap:12px;max-width:520px;margin:0 auto 16px}
+.cajaoff{padding:14px 16px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:10px 14px;align-items:end;margin:0 0 14px}.cajaoff .ct{grid-column:1/-1}.cajaoff #arqAw{grid-column:1/-1}
+@media(max-width:760px){.cajaoff{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){
  .pos{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{min-height:106px;padding:10px}.tile .ph{height:84px}
- .cart{position:static}.lines{max-height:none}
+ .cart{position:static;max-height:none;overflow:visible}.cscroll{overflow:visible}.cfoot{max-height:none}.cashrow{grid-template-columns:minmax(0,1fr)}.cashrow .quick{flex-wrap:wrap}
  .cartbar.show{display:flex;position:fixed;left:10px;right:10px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:19;background:var(--pri);color:var(--onpri);border-radius:12px;padding:10px 14px;align-items:center;justify-content:space-between;box-shadow:0 8px 24px rgb(0 0 0/.25);border:0;font-weight:700;min-height:52px;cursor:pointer}
 }
 </style>
@@ -204,7 +210,7 @@ tr.low td:first-child{box-shadow:inset 4px 0 var(--warn)}tr.out td:first-child{b
 
 <section class="view" id="v-vender">
  <div class="vh"><div><h2>Vender</h2><p class="mute">Tocá un producto para agregarlo. Las promociones se aplican solas.</p></div></div>
- <div class="card cajaoff" id="needCaja" hidden><h3>Abrí tu caja para empezar</h3><p class="mute" style="margin:0">Indicá con cuánto efectivo empezás el turno.</p><label>Monto inicial en caja (Gs.)<input id="openAmt" inputmode="numeric" placeholder="0"></label><div id="arqAw"></div><button class="btn pri" id="openB">Abrir caja</button></div>
+ <div class="card cajaoff" id="needCaja" hidden><div class="ct"><h3>La caja está cerrada</h3><p class="mute" style="margin:2px 0 0;font-size:14px">Cualquier usuario puede abrirla. Después todos venden en la misma caja.</p></div><label>Monto inicial en caja (Gs.)<input id="openAmt" inputmode="numeric" placeholder="0"></label><div id="arqAw"></div><button class="btn pri" id="openB">Abrir caja</button></div>
  <div class="pos">
   <div>
    <div class="bar"><input class="grow" id="pq" type="search" placeholder="Buscar producto o código" aria-label="Buscar producto"><label style="flex:0 0 92px">Cantidad<input id="pqty" type="number" inputmode="numeric" min="1" value="1"></label><select id="pcat" aria-label="Categoría"></select></div>
@@ -212,17 +218,21 @@ tr.low td:first-child{box-shadow:inset 4px 0 var(--warn)}tr.out td:first-child{b
   </div>
   <aside class="card cart" id="cart">
    <h3>Detalle de venta <button class="btn ghost sm" id="clr">Vaciar</button></h3>
+   <div class="cscroll">
    <div class="lines" id="lines"></div>
    <div class="box" id="mixBox" hidden><h4>Trío mixto de botellitas</h4><div class="mute" id="mixT" style="font-size:14px"></div><label>Precio por trío mixto (Gs.)<input id="mixP" inputmode="numeric"></label></div>
    <div class="box" id="envBox" hidden><h4>Envases retornables</h4><div class="row2"><label id="trCL">Trae chicos<input id="trC" type="number" inputmode="numeric" min="0"></label><label id="trGL">Trae grandes<input id="trG" type="number" inputmode="numeric" min="0"></label></div>
     <div id="garB" hidden style="display:grid;gap:8px"><div class="note wn" id="garT"></div><div class="row2"><label>Garantía (Gs., a convenir)<input id="garM" inputmode="numeric" placeholder="0"></label><label>A nombre de<input id="garN" maxlength="60" placeholder="Nombre del cliente"></label></div></div></div>
    <div class="sums" id="sums"></div>
+   </div>
+   <div class="cfoot">
    <div class="tot"><span>Total</span><b id="cTot">Gs. 0</b></div>
-   <div><div class="mute" style="font-size:14px;margin-bottom:6px">Método de pago</div><div class="seg" id="mseg"></div></div>
-   <div id="payCash" style="display:grid;gap:8px"><label>Monto recibido (vacío = exacto)<input id="rec" inputmode="numeric" placeholder="0"></label><div class="quick" id="quick"></div><div class="note" id="vuelto"></div></div>
+   <div><div class="mute" style="font-size:13px;margin-bottom:4px">Método de pago</div><div class="seg" id="mseg"></div></div>
+   <div id="payCash" style="display:grid;gap:8px"><div class="cashrow"><label>Recibido (vacío = exacto)<input id="rec" inputmode="numeric" placeholder="0"></label><div class="quick" id="quick"></div></div><div class="note" id="vuelto"></div></div>
    <div id="payCred" hidden style="display:grid;gap:8px"><label>Cliente<select id="cliSel"></select></label><div class="row2"><label>Fecha de compromiso<input id="comp" type="date"></label><button class="btn sm ghost" id="qCli" type="button" style="align-self:end;min-height:44px">+ Nuevo cliente</button></div><div class="note" id="cliInfo"></div></div>
    <button class="btn pri" id="sell" style="min-height:52px;font-size:17px">Confirmar venta</button>
-   <div class="qtools"><button type="button" class="btn" id="presB">Presupuesto por WhatsApp</button><button type="button" class="btn" id="presP">Imprimir presupuesto</button></div>
+   <div class="qtools"><button type="button" class="btn sm" id="presB">Presupuesto por WhatsApp</button><button type="button" class="btn sm" id="presP">Imprimir presupuesto</button></div>
+   </div>
   </aside>
  </div>
  <button class="cartbar" id="cartbar"><span id="cbN"></span><span id="cbT"></span></button>
@@ -262,10 +272,10 @@ tr.low td:first-child{box-shadow:inset 4px 0 var(--warn)}tr.out td:first-child{b
 </section>
 
 <section class="view" id="v-caja">
- <div class="vh"><div><h2>Mi caja</h2><p class="mute" id="cajaSub"></p></div></div>
+ <div class="vh"><div><h2>Caja del negocio</h2><p class="mute" id="cajaSub"></p></div></div>
  <div id="cajaBody"></div>
- <h3 style="font-size:19px;margin:22px 0 10px" id="cajasH">Cajas anteriores</h3>
- <div class="card"><table class="stack" id="cjT"><thead><tr><th>Usuario</th><th>Apertura</th><th>Cierre</th><th class="num">Inicial</th><th class="num">Esperado</th><th class="num">Contado</th><th class="num">Diferencia</th></tr></thead><tbody></tbody></table></div>
+ <h3 class="adm" style="font-size:19px;margin:22px 0 10px" id="cajasH">Cajas anteriores</h3>
+ <div class="card adm"><table class="stack" id="cjT"><thead><tr><th>Abrió</th><th>Apertura</th><th>Cerró</th><th>Cierre</th><th class="num">Inicial</th><th class="num">Esperado</th><th class="num">Contado</th><th class="num">Diferencia</th></tr></thead><tbody></tbody></table></div>
 </section>
 
 <style>
@@ -285,7 +295,7 @@ tr.low td:first-child{box-shadow:inset 4px 0 var(--warn)}tr.out td:first-child{b
  <div class="kpis" id="hK"></div>
  <div class="two"><div class="card"><h3>Ventas por método de pago</h3><div id="hMet"></div></div><div class="card"><h3>Productos más vendidos</h3><div id="hTop"></div></div></div>
  <div class="subtabs"><button class="on" data-s="ventas">Ventas</button><button data-s="movs">Movimientos de inventario</button></div>
- <div id="hVentas"><div class="card"><table class="stack" id="sT"><thead><tr><th>N°</th><th>Fecha</th><th>Vendedor</th><th>Cliente</th><th>Método</th><th class="num">Total</th><th></th></tr></thead><tbody></tbody></table></div></div>
+ <div id="hVentas"><div class="card"><table class="stack" id="sT"><thead><tr><th>N°</th><th>Fecha</th><th class="adm">Vendedor</th><th>Cliente</th><th>Método</th><th class="num">Total</th><th></th></tr></thead><tbody></tbody></table></div></div>
  <div id="hMovs" hidden><div class="bar"><input class="grow" id="mq" type="search" placeholder="Filtrar por producto o código" aria-label="Filtrar"><select id="mtype" aria-label="Tipo"><option value="">Entradas y salidas</option><option value="in">Solo entradas</option><option value="out">Solo salidas</option></select></div>
  <div class="card"><table class="stack" id="mT"><thead><tr><th>Fecha y hora</th><th>Producto</th><th>Tipo</th><th class="num">Cantidad</th><th class="num">Stock resultante</th><th>Referencia</th><th>Usuario</th></tr></thead><tbody></tbody></table></div></div>
 </section>
@@ -298,6 +308,14 @@ tr.low td:first-child{box-shadow:inset 4px 0 var(--warn)}tr.out td:first-child{b
 .urow b{display:block}.urow span{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
 .morel{display:grid;gap:10px}.morel a{display:flex;align-items:center;gap:12px;padding:16px;font-weight:700;text-decoration:none;color:var(--ink)}.morel svg{width:24px;height:24px}
 </style>
+<section class="view" id="v-auditoria">
+ <div class="vh"><div><h2>Auditoría por usuario</h2><p class="mute" id="aSub">Qué vendió y cómo cobró cada usuario. Solo lo ve el administrador.</p></div></div>
+ <div class="bar"><div class="seg" id="aPer" style="flex:1 1 380px"></div><select id="aU" aria-label="Usuario"></select><div class="rng" id="aRng"><input type="date" id="aFrom" aria-label="Desde"><input type="date" id="aTo" aria-label="Hasta"></div></div>
+ <div class="card scroll" style="margin-bottom:18px"><table id="aT"><thead><tr><th>Usuario</th><th class="num">Ventas</th><th class="num">Efectivo</th><th class="num">Transfer.</th><th class="num">Tarjeta</th><th class="num">QR</th><th class="num">Crédito</th><th class="num">Cobros de crédito</th><th class="num">Anuladas</th><th class="num">Total cobrado</th></tr></thead><tbody></tbody></table></div>
+ <h3 style="font-size:19px;margin:0 0 10px">Detalle de operaciones</h3>
+ <div class="card"><table class="stack" id="aL"><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Operación</th><th>Detalle</th><th>Cómo cobró</th><th class="num">Monto</th></tr></thead><tbody></tbody></table></div>
+</section>
+
 <section class="view" id="v-ajustes">
  <div class="vh"><div><h2>Ajustes</h2><p class="mute">Solo el administrador ve esta sección.</p></div></div>
  <div class="dgrid">
@@ -359,8 +377,8 @@ const DAY=864e5;
 const METHODS={efectivo:'Efectivo',transferencia:'Transferencia',tarjeta:'Tarjeta',qr:'QR / Billetera',credito:'Crédito'};
 const MT={alta:'Alta de producto',repo:'Reposición',venta:'Venta',ajuste:'Ajuste de stock',anul:'Anulación de venta',baja:'Baja de producto',envase:'Envases'};
 const ROL={admin:'Administrador',empleado:'Empleado',pendiente:'Pendiente',inactivo:'Inactivo'};
-const IC={panel:'<rect x="3" y="3" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="3" width="8" height="5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="10" width="8" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="13" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/>',vender:'<path d="M3 4h2l2.4 11h11l2-8H6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9" cy="19.5" r="1.6" fill="currentColor"/><circle cx="17" cy="19.5" r="1.6" fill="currentColor"/>',inventario:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',credito:'<circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M15.5 4.8a3.4 3.4 0 010 6.4M18 14.8c2 .7 3.2 2.4 3.6 5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',envases:'<path d="M10 2h4v3l1.5 2.5V21a1 1 0 01-1 1h-5a1 1 0 01-1-1V7.5L10 5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 12h7" stroke="currentColor" stroke-width="1.8"/>',caja:'<rect x="3" y="9" width="18" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 9V5h10v4M3 14h18" fill="none" stroke="currentColor" stroke-width="1.8"/>',historial:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',ajustes:'<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',mas:'<circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/>'};
-const VIEWS=[['panel','Panel',1],['vender','Vender'],['inventario','Inventario'],['credito','Crédito'],['envases','Envases'],['caja','Caja'],['historial','Historial'],['ajustes','Ajustes',1]];
+const IC={auditoria:'<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',panel:'<rect x="3" y="3" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="3" width="8" height="5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="10" width="8" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="13" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/>',vender:'<path d="M3 4h2l2.4 11h11l2-8H6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9" cy="19.5" r="1.6" fill="currentColor"/><circle cx="17" cy="19.5" r="1.6" fill="currentColor"/>',inventario:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',credito:'<circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M15.5 4.8a3.4 3.4 0 010 6.4M18 14.8c2 .7 3.2 2.4 3.6 5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',envases:'<path d="M10 2h4v3l1.5 2.5V21a1 1 0 01-1 1h-5a1 1 0 01-1-1V7.5L10 5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 12h7" stroke="currentColor" stroke-width="1.8"/>',caja:'<rect x="3" y="9" width="18" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 9V5h10v4M3 14h18" fill="none" stroke="currentColor" stroke-width="1.8"/>',historial:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',ajustes:'<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',mas:'<circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/>'};
+const VIEWS=[['panel','Panel',1],['auditoria','Auditoría',1],['vender','Vender'],['inventario','Inventario'],['credito','Crédito'],['envases','Envases'],['caja','Caja'],['historial','Historial'],['ajustes','Ajustes',1]];
 const MOB_E=[['vender','Vender'],['inventario','Stock'],['credito','Crédito'],['caja','Caja'],['mas','Más']],MOB_A=[['panel','Panel'],['vender','Vender'],['inventario','Stock'],['credito','Crédito'],['mas','Más']];
 
 if(!window.supabase){document.getElementById('boot').textContent='No se pudo cargar el sistema. Revisá tu conexión a internet y recargá la página.';throw new Error('sin supabase')}
@@ -421,7 +439,7 @@ async function load(){
    q('garantias',x=>x.order('fecha',{ascending:false})),q('cajas',x=>x.order('apertura',{ascending:false}).limit(300)),q('perfiles',x=>x.order('creado')),
    isA()?q('costos',id):Promise.resolve([]),isA()?q('venta_costos',id):Promise.resolve([]),q('facturas',x=>x.order('fecha',{ascending:false}).limit(200))]);
   D={cfg:cfg[0]||{},prods,clis,cuenta,ventas,movs,gars,cajas,users,facs,costos:Object.fromEntries(costos.map(c=>[c.producto_id,+c.costo])),vcost:Object.fromEntries(vcost.map(c=>[c.venta_id,+c.costo]))};
-  miCaja=D.cajas.find(c=>c.usuario===me.id&&!c.cierre)||null;
+  miCaja=D.cajas.find(c=>!c.cierre)||null;
   const cur=D.users.find(u=>u.id===me.id);if(cur&&cur.rol!==me.rol){location.reload();return}
   renderAll();
  }catch(e){toast(errMsg(e.message),'bad')}
@@ -434,18 +452,18 @@ function buildNav(){
  const vs=VIEWS.filter(v=>!v[2]||isA());
  $('#tabs').innerHTML=vs.map(([k,l])=>`<a href="#${k}" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${l}</a>`).join('');
  $('#bnav').innerHTML=(isA()?MOB_A:MOB_E).map(([k,l])=>`<a href="#${k}" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg><span>${l}</span></a>`).join('');
- $('#morel').innerHTML=[...(isA()?[['caja','Mi caja']]:[]),['envases','Envases y garantías'],['historial','Historial y movimientos'],...(isA()?[['ajustes','Ajustes, usuarios y exportar']]:[])].map(([k,l])=>`<a class="card" href="#${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${l}</a>`).join('')+`<button class="btn" data-out style="min-height:52px">Cerrar sesión</button>`;
+ $('#morel').innerHTML=[...(isA()?[['caja','Caja del negocio'],['auditoria','Auditoría por usuario']]:[]),['envases','Envases y garantías'],['historial','Historial y movimientos'],...(isA()?[['ajustes','Ajustes, usuarios y exportar']]:[])].map(([k,l])=>`<a class="card" href="#${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${l}</a>`).join('')+`<button class="btn" data-out style="min-height:52px">Cerrar sesión</button>`;
  $('#masU').textContent=`${me.nombre||me.email} · ${ROL[me.rol]}`;
 }
 function route(){let v=(location.hash||'').slice(1);const ok=[...VIEWS.filter(x=>!x[2]||isA()).map(x=>x[0]),'mas'];if(!ok.includes(v))v=isA()?'panel':'vender';
- $$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===v||(v==='envases'||v==='historial'||v==='ajustes'||(isA()&&v==='caja'))&&a.dataset.v==='mas'&&a.closest('.bnav')));
+ $$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===v||(v==='envases'||v==='historial'||v==='ajustes'||v==='auditoria'||(isA()&&v==='caja'))&&a.dataset.v==='mas'&&a.closest('.bnav')));
  if(v==='caja')renderCaja();renderCartbar(v)}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 
 function renderAll(){
  $$('.bizN').forEach(e=>e.textContent=D.cfg.negocio||'Despensa Santa Clara');document.title=D.cfg.negocio||'Despensa Santa Clara';
- const w=$('#cajaW');w.classList.toggle('off',!miCaja);w.querySelector('span').textContent=miCaja?'Abierta':'Cerrada';w.title=w.querySelector('span').textContent;
- renderPOS();renderCart();renderInv();renderCli();renderEnv();renderHist();renderAjustes();if(isA())renderPanel();
+ const w=$('#cajaW');w.classList.toggle('off',!miCaja);w.querySelector('span').textContent=miCaja?'Abierta':'Cerrada';w.title=miCaja?`Caja abierta por ${miCaja.usuario_nombre} a las ${ft(miCaja.apertura)}`:'Caja cerrada';
+ renderPOS();renderCart();renderInv();renderCli();renderEnv();renderHist();renderAjustes();if(isA()){renderPanel();renderAud()}
  if(location.hash==='#caja')renderCaja();
 }
 
@@ -475,7 +493,7 @@ function renderPOS(){
 }
 function renderCart(){
  $('#lines').innerHTML=cart.length?cart.map(l=>{const p=P(l.pid);if(!p)return'';return`<div class="line"><div><div class="n">${esc(p.nombre)}</div><div class="u">${gs(p.precio)} c/u${promoTxt(p)?' · '+promoTxt(p):''}</div></div><b class="num">${gs(p.precio*l.qty)}</b><div class="step"><button type="button" class="btn sm" data-q="-" data-id="${p.id}" aria-label="Restar">−</button><input type="number" inputmode="numeric" min="0" value="${l.qty}" data-id="${p.id}" aria-label="Cantidad"><button type="button" class="btn sm" data-q="+" data-id="${p.id}" aria-label="Sumar">+</button></div><button type="button" class="btn sm ghost" data-q="x" data-id="${p.id}">Quitar</button></div>`}).join(''):'<div class="empty">El carrito está vacío.</div>';
- $('#mseg').innerHTML=Object.entries(METHODS).map(([k,l])=>`<button type="button" data-m="${k}" class="${k===method?'on':''} ${k==='credito'?'cr':''}">${l}</button>`).join('');
+ $('#mseg').innerHTML=Object.entries(METHODS).map(([k,l])=>`<button type="button" data-m="${k}" class="${k===method?'on':''} ${k==='credito'?'cr':''}" title="${l}">${k==='qr'?'QR':k==='transferencia'?'Transfer.':l}</button>`).join('');
  $('#payCash').hidden=method!=='efectivo';$('#payCred').hidden=method!=='credito';
  const s=$('#cliSel'),cv=s.value;s.innerHTML=opts([['','Elegí un cliente…'],...D.clis.map(c=>[c.id,`${c.nombre} · debe ${gs(saldo(c.id))}`])],cv);
  updTotals();
@@ -488,11 +506,11 @@ function updTotals(){
  $('#garB').hidden=!k.falta;if(k.falta)$('#garT').textContent=`El cliente se lleva ${k.falta} envase${k.falta>1?'s':''} sin devolver. Cobrá una garantía y anotá a nombre de quién queda.`;
  $('#sums').innerHTML=`<div><span>Subtotal</span><span class="num">${gs(k.sub)}</span></div>${k.disc?`<div style="color:var(--ok)"><span>Descuento por promociones</span><span class="num">− ${gs(k.disc)}</span></div>`:''}${k.gar?`<div><span>Garantía de envases</span><span class="num">+ ${gs(k.gar)}</span></div>`:''}`;
  $('#cTot').textContent=gs(k.total);
- $('#quick').innerHTML=[0,20000,50000,100000].filter(v=>!v||v>=k.total).map(v=>`<button type="button" class="btn sm" data-r="${v}">${v?gs(v):'Exacto'}</button>`).join('');
+ $('#quick').innerHTML=[0,50000,100000].filter(v=>!v||v>=k.total).map(v=>`<button type="button" class="btn sm" data-r="${v}">${v?gs(v):'Exacto'}</button>`).join('');
  const r=num($('#rec').value),vu=$('#vuelto');vu.className='note'+(r&&r<k.total?' bad':'');vu.textContent=!r?'Pago exacto: '+gs(k.total):r<k.total?`Faltan ${gs(k.total-r)}`:`Vuelto: ${gs(r-k.total)}`;
  const c=C($('#cliSel').value),ci=$('#cliInfo');
  if(!c){ci.className='note';ci.textContent='La venta se suma a la cuenta del cliente.'}else{const b=saldo(c.id),nb=b+k.total,over=c.limite>0&&nb>c.limite;ci.className='note'+(over?' bad':'');ci.innerHTML=`Saldo ${gs(b)} → quedaría en <b>${gs(nb)}</b>.<br>${c.limite>0?`Límite ${gs(c.limite)}${over?` · <b>supera el límite por ${gs(nb-c.limite)}</b>`:` · disponible ${gs(c.limite-nb)}`}`:'Sin límite de crédito.'}`}
- $('#sell').disabled=!cart.length||!miCaja;$('#sell').textContent=!miCaja?'Abrí tu caja para vender':cart.length?`Confirmar venta · ${gs(k.total)}`:'Confirmar venta';
+ $('#sell').disabled=!cart.length||!miCaja;$('#sell').textContent=!miCaja?'Abrí la caja para vender':cart.length?`Confirmar venta · ${gs(k.total)}`:'Confirmar venta';
  renderCartbar();
 }
 function renderCartbar(v){v=v||(location.hash.slice(1)||'vender');const n=cart.reduce((a,l)=>a+l.qty,0);$('#cartbar').classList.toggle('show',v==='vender'&&n>0);$('#cbN').textContent=`${n} artículo${n===1?'':'s'} · ver carrito`;$('#cbT').textContent=gs(calc().total)}
@@ -619,7 +637,7 @@ function cliForm(c,after){const nw=!c;c=c||{nombre:'',doc:'',tel:'',limite:D.cfg
   const id=await rpc('guardar_cliente',{d});toast(nw?'Cliente agregado':'Datos actualizados');await load();after&&after(id)});
  const l=$('#dlgf input[name=limite]');if(l)l.addEventListener('input',fmtIn);
 }
-function payForm(c){const b=saldo(c.id);if(b<=0)return toast(`${c.nombre} no tiene deuda`);if(!miCaja)return toast('Abrí tu caja para registrar cobros','bad');
+function payForm(c){const b=saldo(c.id);if(b<=0)return toast(`${c.nombre} no tiene deuda`);if(!miCaja)return toast('Abrí la caja para registrar cobros','bad');
  modal(`<h3>Registrar pago</h3><p><b>${esc(c.nombre)}</b> debe <b style="color:var(--acc)">${gs(b)}</b></p><div class="fg">
  <label>Monto que paga (Gs.)<input name="a" inputmode="numeric" required placeholder="${nf.format(b)}"></label>
  <label>Forma de pago<select name="m">${opts(Object.entries(METHODS).filter(([k])=>k!=='credito'),'efectivo')}</select></label>
@@ -653,7 +671,7 @@ function renderEnv(){
  const L=D.gars.filter(g=>(!f||g.estado===f)&&(!q||g.nombre.toLowerCase().includes(q)));
  $('#gT tbody').innerHTML=L.length?L.map(g=>`<tr><td data-l="Fecha" class="nw">${fd(g.fecha)} ${ft(g.fecha)}</td><td class="full" data-l="A nombre de"><b>${esc(g.nombre)}</b><div class="mute" style="font-size:13px">Registró ${esc(g.usuario_nombre||'')}</div></td><td class="num" data-l="Envases">${[g.envases_chica&&g.envases_chica+' chico'+(g.envases_chica>1?'s':''),g.envases_grande&&g.envases_grande+' grande'+(g.envases_grande>1?'s':'')].filter(Boolean).join(' · ')}</td><td class="num" data-l="Garantía"><b>${gs(g.monto)}</b></td><td data-l="Estado">${g.estado==='pendiente'?'<span class="chip wn" style="margin:0">Pendiente</span>':g.estado==='devuelta'?`<span class="chip pr" style="margin:0">Devuelta ${fd(g.devuelta_fecha)}</span>`:'<span class="chip" style="margin:0">Anulada</span>'}</td><td class="acts">${g.estado==='pendiente'?`<button class="btn sm pri" data-g="${g.id}">Devolver garantía</button>`:''}</td></tr>`).join(''):'<tr><td class="full empty" colspan="6">No hay garantías en esta lista.</td></tr>';
 }
-$('#gT').onclick=async e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=D.gars.find(x=>x.id===b.dataset.g);if(!miCaja)return toast('Abrí tu caja para devolver garantías','bad');
+$('#gT').onclick=async e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=D.gars.find(x=>x.id===b.dataset.g);if(!miCaja)return toast('Abrí la caja para devolver garantías','bad');
  if(await ask('Devolver garantía',`${g.nombre} devuelve ${g.envases_chica+g.envases_grande} envase(s). Entregale ${gs(g.monto)} de la caja.`,'Confirmar devolución')){try{await rpc('devolver_garantia',{gid:g.id});toast('Garantía devuelta');await load()}catch(e){toast(e.message,'bad')}}};
 ['#gq','#gf'].forEach(s=>$(s).addEventListener('input',renderEnv));
 $('#envAdj').onclick=()=>modal(`<h3>Ajustar envases vacíos</h3><p class="mute">Usá un número negativo cuando entregás envases al distribuidor.</p><div class="fg"><label>Tipo<select name="t">${opts([['grande','Envases grandes'],['chica','Envases chicos']],'grande')}</select></label><label>Cantidad (+ / −)<input name="c" type="number" required></label><label class="w">Motivo<input name="r" maxlength="60" placeholder="Ej.: entrega al distribuidor"></label></div><div class="dact"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div>`,async f=>{const c=parseInt(f.elements.c.value,10);if(!c)return false;await rpc('ajustar_envases',{tipo:f.elements.t.value,cant:c,ref:f.elements.r.value});toast('Envases actualizados');await load()});
@@ -661,16 +679,16 @@ $('#envAdj').onclick=()=>modal(`<h3>Ajustar envases vacíos</h3><p class="mute">
 /* ---------- caja ---------- */
 async function renderCaja(){
  const b=$('#cajaBody');
- if(!miCaja){$('#cajaSub').textContent='No tenés una caja abierta.';b.innerHTML=`<div class="card cajaoff" style="margin:0"><h3>Abrir caja</h3><label>Monto inicial (Gs.)<input id="oa2" inputmode="numeric" placeholder="0"></label>${arqHTML('arqB')}<button class="btn pri" id="ob2">Abrir caja</button></div>`;$('#oa2').addEventListener('input',fmtIn);arqBind('arqB','#oa2');$('#ob2').onclick=async()=>{try{await rpc('abrir_caja',{monto:num($('#oa2').value),detalle:arqDet($('#arqB'))});toast('Caja abierta');await load();renderCaja()}catch(e){toast(e.message,'bad')}}}
- else{$('#cajaSub').textContent=`Abierta el ${fd(miCaja.apertura)} a las ${ft(miCaja.apertura)} por ${miCaja.usuario_nombre}`;b.innerHTML='<div class="empty">Calculando…</div>';
+ if(!miCaja){$('#cajaSub').textContent='La caja está cerrada. Cualquier usuario puede abrirla.';b.innerHTML=`<div class="card cajaoff" style="margin:0"><h3>Abrir caja</h3><label>Monto inicial (Gs.)<input id="oa2" inputmode="numeric" placeholder="0"></label>${arqHTML('arqB')}<button class="btn pri" id="ob2">Abrir caja</button></div>`;$('#oa2').addEventListener('input',fmtIn);arqBind('arqB','#oa2');$('#ob2').onclick=async()=>{try{await rpc('abrir_caja',{monto:num($('#oa2').value),detalle:arqDet($('#arqB'))});toast('Caja abierta');await load();renderCaja()}catch(e){toast(e.message,'bad')}}}
+ else{$('#cajaSub').textContent=`Abierta el ${fd(miCaja.apertura)} a las ${ft(miCaja.apertura)} por ${miCaja.usuario_nombre}. Todos los usuarios venden en esta caja y cualquiera puede cerrarla.`;b.innerHTML='<div class="empty">Calculando…</div>';
   try{const r=await rpc('resumen_caja',{cid:miCaja.id});const pm=r.por_metodo||{};
    b.innerHTML=`<div class="kpis"><div class="kpi"><span>Efectivo esperado en caja</span><b>${gs(r.esperado)}</b><small>Inicial ${gs(r.inicial)}</small></div><div class="kpi"><span>Ventas en efectivo</span><b>${gs(r.ventas_efectivo)}</b><small>${r.ventas} venta${r.ventas==1?'':'s'} en total</small></div><div class="kpi"><span>Cobros de crédito</span><b>${gs(r.cobros_efectivo)}</b><small>Efectivo · otros medios ${gs(r.cobros_otros)}</small></div><div class="kpi"><span>Garantías devueltas</span><b>${gs(r.garantias_devueltas)}</b><small>Salió de la caja</small></div></div>
    <div class="two"><div class="card"><h3>Ventas del turno por método</h3>${Object.keys(METHODS).map(k=>`<div class="hb"><span>${METHODS[k]}</span><span></span><b class="num">${gs(pm[k]||0)}</b></div>`).join('')}</div><div class="card" style="display:grid;gap:10px;align-content:start"><h3>Cerrar caja</h3><p class="mute" style="margin:0">Contá el efectivo y cargalo. El sistema calcula la diferencia.</p><button class="btn pri" id="cb">Cerrar caja</button></div></div>`;
    $('#cb').onclick=()=>modal(`<h3>Cerrar caja</h3><p>Efectivo esperado: <b>${gs(r.esperado)}</b></p><div class="fg"><label class="w">Efectivo contado (Gs.)<input name="c" id="cc" inputmode="numeric" required></label><div class="w">${arqHTML('arqC')}</div><label class="w">Nota<input name="n" maxlength="120" placeholder="Opcional"></label><p class="w" id="difT"></p></div><div class="dact"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Cerrar caja</button></div>`,async f=>{const c=num(f.elements.c.value);const x=await rpc('cerrar_caja',{contado:c,nota:f.elements.n.value,detalle:arqDet($('#arqC'))});toast(x.diferencia==0?'Caja cerrada sin diferencias':`Caja cerrada · diferencia ${gs(x.diferencia)}`,x.diferencia==0?'':'bad');await load();renderCaja()});
    arqBind('arqC','#cc');const ci=$('#dlgf input[name=c]');if(ci)ci.addEventListener('input',e=>{fmtIn(e);const d=num(e.target.value)-r.esperado;$('#difT').innerHTML=e.target.value?(d===0?'<span class="in">Sin diferencia</span>':`Diferencia: <b class="${d>0?'in':'outq'}">${d>0?'sobran':'faltan'} ${gs(Math.abs(d))}</b>`):''});
   }catch(e){b.innerHTML=`<div class="note bad">${esc(e.message)}</div>`}}
- const cl=D.cajas.filter(c=>c.cierre);$('#cajasH').textContent=isA()?'Cajas de todos los usuarios':'Mis cajas anteriores';
- $('#cjT tbody').innerHTML=cl.length?cl.map(c=>`<tr><td data-l="Usuario">${esc(c.usuario_nombre)}</td><td data-l="Apertura" class="nw">${fd(c.apertura)} ${ft(c.apertura)}</td><td data-l="Cierre" class="nw">${fd(c.cierre)} ${ft(c.cierre)}</td><td class="num" data-l="Inicial" title="${esc(arqTxt(c.detalle_apertura))}">${gs(c.monto_inicial)}${c.detalle_apertura?' <span class="chip">detalle</span>':''}</td><td class="num" data-l="Esperado">${gs(c.esperado)}</td><td class="num" data-l="Contado" title="${esc(arqTxt(c.detalle_cierre))}">${gs(c.contado)}${c.detalle_cierre?' <span class="chip">detalle</span>':''}</td><td class="num ${+c.diferencia<0?'outq':+c.diferencia>0?'in':''}" data-l="Diferencia">${+c.diferencia===0?'Sin diferencia':gs(c.diferencia)}</td></tr>`).join(''):'<tr><td class="full empty" colspan="7">Todavía no hay cajas cerradas.</td></tr>';
+ const cl=D.cajas.filter(c=>c.cierre);
+ $('#cjT tbody').innerHTML=cl.length?cl.map(c=>`<tr><td data-l="Abrió">${esc(c.usuario_nombre)}</td><td data-l="Apertura" class="nw">${fd(c.apertura)} ${ft(c.apertura)}</td><td data-l="Cerró">${esc(c.cerrada_por||'—')}</td><td data-l="Cierre" class="nw">${fd(c.cierre)} ${ft(c.cierre)}</td><td class="num" data-l="Inicial" title="${esc(arqTxt(c.detalle_apertura))}">${gs(c.monto_inicial)}${c.detalle_apertura?' <span class="chip">detalle</span>':''}</td><td class="num" data-l="Esperado">${gs(c.esperado)}</td><td class="num" data-l="Contado" title="${esc(arqTxt(c.detalle_cierre))}">${gs(c.contado)}${c.detalle_cierre?' <span class="chip">detalle</span>':''}</td><td class="num ${+c.diferencia<0?'outq':+c.diferencia>0?'in':''}" data-l="Diferencia">${+c.diferencia===0?'Sin diferencia':gs(c.diferencia)}</td></tr>`).join(''):'<tr><td class="full empty" colspan="8">Todavía no hay cajas cerradas.</td></tr>';
 }
 
 /* ---------- historial ---------- */
@@ -691,7 +709,7 @@ function renderHist(){
  $('#hMet').innerHTML=bm.map(([k,v])=>`<div class="hb"><span>${METHODS[k]}</span><span class="tr"><i class="${k==='credito'?'cr':''}" style="width:${v/mx*100}%"></i></span><b class="num">${gs(v)}</b></div>`).join('');
  const tp={};ok.forEach(s=>s.items.forEach(i=>{tp[i.nombre]=(tp[i.nombre]||0)+ +i.qty}));const top=Object.entries(tp).sort((x,y)=>y[1]-x[1]).slice(0,6),tm=Math.max(1,...top.map(x=>x[1]));
  $('#hTop').innerHTML=top.length?top.map(([n,q])=>`<div class="hb"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n)}</span><span class="tr"><i style="width:${q/tm*100}%"></i></span><b class="num">${nf.format(q)} u.</b></div>`).join(''):'<p class="mute">Sin ventas en el período.</p>';
- $('#sT tbody').innerHTML=all.length?all.slice(0,500).map(s=>`<tr class="${s.anulada?'void':''}"><td data-l="N°" class="mono">${s.numero}</td><td data-l="Fecha" class="nw">${fd(s.fecha)} ${ft(s.fecha)}</td><td data-l="Vendedor">${esc(s.usuario_nombre)}</td><td data-l="Cliente">${esc(s.cliente_nombre)||'<span class="mute">—</span>'}</td><td data-l="Método">${METHODS[s.metodo]||esc(s.metodo)}${s.anulada?' · anulada':''}</td><td data-l="Total" class="num"><b>${gs(s.total)}</b></td><td class="acts"><button class="btn sm" data-s="${s.id}">Ver</button></td></tr>`).join(''):'<tr><td class="full empty" colspan="7">No hay ventas en este período.</td></tr>';
+ $('#sT tbody').innerHTML=all.length?all.slice(0,500).map(s=>`<tr class="${s.anulada?'void':''}"><td data-l="N°" class="mono">${s.numero}</td><td data-l="Fecha" class="nw">${fd(s.fecha)} ${ft(s.fecha)}</td><td class="adm" data-l="Vendedor">${esc(s.usuario_nombre)}</td><td data-l="Cliente">${esc(s.cliente_nombre)||'<span class="mute">—</span>'}</td><td data-l="Método">${METHODS[s.metodo]||esc(s.metodo)}${s.anulada?' · anulada':''}</td><td data-l="Total" class="num"><b>${gs(s.total)}</b></td><td class="acts"><button class="btn sm" data-s="${s.id}">Ver</button></td></tr>`).join(''):'<tr><td class="full empty" colspan="7">No hay ventas en este período.</td></tr>';
  const mq=$('#mq').value.trim().toLowerCase(),mt=$('#mtype').value;
  const ms=D.movs.filter(m=>inR(m.fecha)&&(!uf||m.usuario===uf)&&(!mq||((m.nombre||'')+' '+(m.sku||'')).toLowerCase().includes(mq))&&(!mt||(mt==='in'?m.cantidad>0:m.cantidad<0)));
  $('#mT tbody').innerHTML=ms.length?ms.slice(0,500).map(m=>`<tr><td data-l="Fecha" class="nw">${fd(m.fecha)} ${ft(m.fecha)}</td><td class="full" data-l="Producto"><b>${esc(m.nombre)}</b> <span class="mono">${esc(m.sku)}</span></td><td data-l="Tipo">${MT[m.tipo]||esc(m.tipo)}</td><td data-l="Cantidad" class="num ${m.cantidad>0?'in':'outq'}">${m.cantidad>0?'+':''}${nf.format(m.cantidad)}</td><td data-l="Stock resultante" class="num">${m.stock_resultante??''}</td><td data-l="Referencia">${esc(m.referencia)}</td><td data-l="Usuario">${esc(m.usuario_nombre)}</td></tr>`).join(''):'<tr><td class="full empty" colspan="7">No hay movimientos en este período.</td></tr>';
@@ -817,6 +835,33 @@ function presForm(print){if(!cart.length)return toast('Agregá productos al carr
  const pc=$('#presC');if(pc)pc.onclick=()=>copy(presText(f.elements.cli.value.trim(),Math.max(1,num(f.elements.dias.value)||3)));
 }
 $('#presB').onclick=()=>presForm(false);$('#presP').onclick=()=>presForm(true);
+
+/* ---------- auditoría (administrador) ---------- */
+let aper='hoy';
+function arange(){const n=new Date(),sod=+new Date(n.getFullYear(),n.getMonth(),n.getDate());
+ if(aper==='hoy')return[sod,sod+DAY];if(aper==='ayer')return[sod-DAY,sod];if(aper==='7d')return[sod-6*DAY,sod+DAY];if(aper==='mes')return[+new Date(n.getFullYear(),n.getMonth(),1),sod+DAY];
+ const f=$('#aFrom').value,t=$('#aTo').value;return[f?+new Date(f+'T00:00'):0,t?+new Date(t+'T00:00')+DAY:Infinity]}
+function renderAud(){
+ $('#aPer').innerHTML=[['hoy','Hoy'],['ayer','Ayer'],['7d','7 días'],['mes','Este mes'],['rango','Fechas']].map(([k,l])=>`<button type="button" data-ap="${k}" class="${k===aper?'on':''}">${l}</button>`).join('');$('#aRng').classList.toggle('on',aper==='rango');
+ const users=D.users.filter(u=>u.rol!=='pendiente'),cu=$('#aU').value;$('#aU').innerHTML=opts([['','Todos los usuarios'],...users.map(u=>[u.id,u.nombre||u.email])],cu);
+ const[a,b]=arange(),inR=t=>{if(!t)return false;t=+new Date(t);return t>=a&&t<b},uf=$('#aU').value,uname=id=>{const u=D.users.find(x=>x.id===id);return u?(u.nombre||u.email):'—'},ufName=uf?uname(uf):'';
+ const rows={};const R0=id=>rows[id]||(rows[id]={n:0,efectivo:0,transferencia:0,tarjeta:0,qr:0,credito:0,cob:0,anul:0});
+ const ops=[];
+ D.ventas.forEach(s=>{if(inR(s.fecha)&&(!uf||s.usuario===uf)){const r=R0(s.usuario);if(!s.anulada){r.n++;r[s.metodo]=(r[s.metodo]||0)+ +s.total}
+   ops.push({t:s.fecha,u:s.usuario_nombre,op:`Venta N° ${s.numero}${s.anulada?' (anulada)':''}`,det:s.items.map(i=>i.qty+' × '+i.nombre).join(', ')+(s.cliente_nombre?' · '+s.cliente_nombre:''),met:METHODS[s.metodo]||s.metodo,m:+s.total,an:s.anulada})}
+  if(s.anulada&&inR(s.anulada_fecha)&&(!uf||s.anulada_por===ufName)){const id=(D.users.find(u=>(u.nombre||u.email)===s.anulada_por)||{}).id;if(id)R0(id).anul++;ops.push({t:s.anulada_fecha,u:s.anulada_por,op:`Anuló la venta N° ${s.numero}`,det:`Vendida por ${s.usuario_nombre}`,met:METHODS[s.metodo]||'',m:-s.total})}});
+ D.cuenta.forEach(l=>{if(l.tipo==='pago'&&inR(l.fecha)&&(!uf||l.usuario===uf)){R0(l.usuario).cob+= +l.monto;ops.push({t:l.fecha,u:l.usuario_nombre,op:'Cobro de crédito',det:(C(l.cliente_id)||{}).nombre||'',met:METHODS[l.metodo]||l.metodo,m:+l.monto})}});
+ D.cajas.forEach(c=>{if(inR(c.apertura)&&(!uf||c.usuario===uf))ops.push({t:c.apertura,u:c.usuario_nombre,op:'Abrió la caja',det:c.detalle_apertura?arqTxt(c.detalle_apertura):'Monto inicial',met:'Efectivo',m:+c.monto_inicial});
+  if(c.cierre&&inR(c.cierre)&&(!uf||c.cerrada_por_id===uf))ops.push({t:c.cierre,u:c.cerrada_por||'—',op:'Cerró la caja',det:`Esperado ${gs(c.esperado)} · ${+c.diferencia===0?'sin diferencia':(+c.diferencia>0?'sobraron ':'faltaron ')+gs(Math.abs(c.diferencia))}`,met:'Efectivo contado',m:+c.contado})});
+ D.gars.forEach(g=>{if(g.estado==='devuelta'&&inR(g.devuelta_fecha)&&(!uf||g.devuelta_por===ufName))ops.push({t:g.devuelta_fecha,u:g.devuelta_por,op:'Devolvió garantía',det:g.nombre,met:'Efectivo',m:-g.monto})});
+ D.movs.forEach(m=>{if(m.tipo==='repo'&&inR(m.fecha)&&(!uf||m.usuario===uf))ops.push({t:m.fecha,u:m.usuario_nombre,op:'Repuso stock',det:`${m.cantidad} × ${m.nombre}${m.referencia?' · '+m.referencia:''}`,met:'',m:null})});
+ const ids=Object.keys(rows);
+ $('#aT tbody').innerHTML=ids.length?ids.map(id=>{const r=rows[id],cob=r.efectivo+r.transferencia+r.tarjeta+r.qr+r.cob;return`<tr><td><b>${esc(uname(id))}</b></td><td class="num">${r.n}</td><td class="num">${gs(r.efectivo)}</td><td class="num">${gs(r.transferencia)}</td><td class="num">${gs(r.tarjeta)}</td><td class="num">${gs(r.qr)}</td><td class="num">${gs(r.credito)}</td><td class="num">${gs(r.cob)}</td><td class="num">${r.anul}</td><td class="num"><b>${gs(cob)}</b></td></tr>`}).join(''):'<tr><td colspan="10" class="empty">Sin operaciones en el período.</td></tr>';
+ ops.sort((x,y)=>+new Date(y.t)-+new Date(x.t));
+ $('#aL tbody').innerHTML=ops.length?ops.slice(0,600).map(o=>`<tr class="${o.an?'void':''}"><td data-l="Fecha" class="nw">${fd(o.t)} ${ft(o.t)}</td><td data-l="Usuario"><b>${esc(o.u)}</b></td><td data-l="Operación">${esc(o.op)}</td><td class="full" data-l="Detalle" style="font-size:14px">${esc(o.det)}</td><td data-l="Cómo cobró">${esc(o.met)}</td><td class="num ${o.m<0?'outq':''}" data-l="Monto">${o.m==null?'':gs(o.m)}</td></tr>`).join(''):'<tr><td class="full empty" colspan="6">Sin operaciones en el período.</td></tr>';
+}
+$('#aPer').onclick=e=>{const b=e.target.closest('[data-ap]');if(b){aper=b.dataset.ap;renderAud()}};
+['#aU','#aFrom','#aTo'].forEach(x=>$(x).addEventListener('input',renderAud));
 
 /* ---------- panel (administrador) ---------- */
 let pper='hoy';
