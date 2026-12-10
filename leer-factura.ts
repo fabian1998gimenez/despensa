@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
 
     const key = Deno.env.get("GEMINI_API_KEY");
     if (!key) return json({ error: "Falta configurar la clave de Gemini (GEMINI_API_KEY) en Supabase." }, 500);
-    const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-2.5-flash";
+    const modelos = (Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash,gemini-3.5-flash-lite,gemini-2.5-flash").split(",").map((m) => m.trim()).filter(Boolean);
 
     const { imagen, mime } = await req.json();
     if (!imagen) return json({ error: "No llegó la imagen." }, 400);
@@ -43,16 +43,24 @@ Reglas:
 Catálogo de la despensa (código | nombre | categoría):
 ${catalogo}`;
 
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mime || "image/jpeg", data: imagen } }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0 },
-      }),
+    const body = JSON.stringify({
+      contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mime || "image/jpeg", data: imagen } }] }],
+      generationConfig: { responseMimeType: "application/json", temperature: 0 },
     });
-    const g = await r.json();
-    if (!r.ok) return json({ error: "Gemini respondió con error: " + (g?.error?.message ?? r.status) }, 502);
+    // Prueba los modelos en orden: si uno no existe o no tiene cupo gratis, pasa al siguiente.
+    let g: any = null, ultimoError = "";
+    for (const model of modelos) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body,
+      });
+      const resp = await r.json();
+      if (r.ok) { g = resp; break; }
+      ultimoError = `${model}: ${resp?.error?.message ?? r.status}`;
+      if (![404, 429, 400, 403, 503].includes(r.status)) break;
+      if (r.status === 400 && !/model|not found|not supported/i.test(ultimoError)) break;
+      if (r.status === 403 && !/model|permission/i.test(ultimoError)) break;
+    }
+    if (!g) return json({ error: "Gemini respondió con error: " + ultimoError }, 502);
     const txt = (g.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
     let out;
     try { out = JSON.parse(txt.replace(/^```json\s*|\s*```$/g, "")); } catch { return json({ error: "No se pudo interpretar la factura. Probá con una foto más nítida." }, 422); }
