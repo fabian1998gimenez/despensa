@@ -231,7 +231,7 @@ tr.low td:first-child{box-shadow:inset 4px 0 var(--warn)}tr.out td:first-child{b
    <div id="payCash" style="display:grid;gap:8px"><div class="cashrow"><label>Recibido (vacío = exacto)<input id="rec" inputmode="numeric" placeholder="0"></label><div class="quick" id="quick"></div></div><div class="note" id="vuelto"></div></div>
    <div id="payCred" hidden style="display:grid;gap:8px"><label>Cliente<select id="cliSel"></select></label><div class="row2"><label>Fecha de compromiso<input id="comp" type="date"></label><button class="btn sm ghost" id="qCli" type="button" style="align-self:end;min-height:44px">+ Nuevo cliente</button></div><div class="note" id="cliInfo"></div></div>
    <button class="btn pri" id="sell" style="min-height:52px;font-size:17px">Confirmar venta</button>
-   <div class="qtools"><button type="button" class="btn sm" id="presB">Presupuesto por WhatsApp</button><button type="button" class="btn sm" id="presP">Imprimir presupuesto</button></div>
+   <button type="button" class="btn sm" id="presB">Presupuesto (imagen o PDF para WhatsApp)</button>
    </div>
   </aside>
  </div>
@@ -320,7 +320,7 @@ tr.low td:first-child{box-shadow:inset 4px 0 var(--warn)}tr.out td:first-child{b
  <div class="vh"><div><h2>Ajustes</h2><p class="mute">Solo el administrador ve esta sección.</p></div></div>
  <div class="dgrid">
   <div class="card"><h3>Usuarios</h3><p>Los empleados se registran con “Crear cuenta” en esta misma página. Acá los aprobás y les asignás un rol.</p><div class="ulist" id="ulist"></div></div>
-  <div class="card"><h3>Negocio</h3><label>Nombre del negocio<input id="cfN" maxlength="60"></label><label>Límite de crédito para clientes nuevos (Gs.)<input id="cfL" inputmode="numeric"></label><label>Precio sugerido del trío mixto de botellitas (Gs.)<input id="cfM" inputmode="numeric"></label><p style="font-size:14px">El cajero puede cambiar el precio del trío mixto en cada venta.</p><h3 style="font-size:16px;margin-top:6px">Datos del ticket y presupuesto</h3><label>RUC (opcional)<input id="cfR" maxlength="30"></label><label>Dirección<input id="cfD" maxlength="100"></label><label>Teléfono / WhatsApp<input id="cfT" type="tel" maxlength="30"></label><label>Mensaje al pie del ticket<input id="cfP" maxlength="100"></label><label>Ancho del papel de la impresora<select id="cfW"><option value="58">58 mm</option><option value="80">80 mm</option><option value="a4">Hoja A4 / carta</option></select></label><button class="btn pri" id="cfS">Guardar</button></div>
+  <div class="card"><h3>Negocio</h3><label>Nombre del negocio<input id="cfN" maxlength="60"></label><label>Límite de crédito para clientes nuevos (Gs.)<input id="cfL" inputmode="numeric"></label><label>Precio sugerido del trío mixto de botellitas (Gs.)<input id="cfM" inputmode="numeric"></label><p style="font-size:14px">El cajero puede cambiar el precio del trío mixto en cada venta.</p><h3 style="font-size:16px;margin-top:6px">Datos del comprobante y presupuesto</h3><label>RUC (opcional)<input id="cfR" maxlength="30"></label><label>Dirección<input id="cfD" maxlength="100"></label><label>Teléfono / WhatsApp<input id="cfT" type="tel" maxlength="30"></label><label>Mensaje al pie del comprobante<input id="cfP" maxlength="100"></label><button class="btn pri" id="cfS">Guardar</button></div>
   <div class="card"><h3>Exportar a Excel (CSV)</h3><p>Descargá planillas con toda la información.</p><div class="btns"><button class="btn" data-x="ventas">Ventas</button><button class="btn" data-x="prod">Productos</button><button class="btn" data-x="movs">Movimientos</button><button class="btn" data-x="cli">Clientes y saldos</button><button class="btn" data-x="cta">Cuentas corrientes</button><button class="btn" data-x="gar">Garantías</button><button class="btn" data-x="cajas">Cajas</button></div></div>
  </div>
 </section>
@@ -550,10 +550,9 @@ function rcptText(s){const w=34,ln='-'.repeat(w),row=(a,b)=>a+' '.repeat(Math.ma
  if(s.cliente_nombre)t+=`Cliente: ${s.cliente_nombre}\n`;if(s.compromiso)t+=`Compromiso de pago: ${fday(s.compromiso)}\n`;return t+`${ln}\n${D.cfg.ticket_pie||'Gracias por su compra'}\nComprobante interno, no válido como factura`}
 function receipt(s,_,live){
  const txt=rcptText(s);
- modal(`<h3>${s.anulada?'Venta anulada':live?'Venta registrada':'Venta N° '+esc(s.numero)}</h3><div class="rcpt">${esc(txt)}</div><div class="dact">${isA()&&!s.anulada&&s.id?`<button type="button" class="btn ghost" id="rVoid" style="margin-right:auto;color:var(--acc)">Anular venta</button>`:''}<button type="button" class="btn" id="rWa">WhatsApp</button><button type="button" class="btn" id="rPr">Imprimir ticket</button><button type="button" class="btn" id="rCopy">Copiar</button><button class="btn pri">Listo</button></div>`);
- $('#rCopy').onclick=()=>copy(txt);$('#rPr').onclick=()=>printTicket(s);
- $('#rWa').onclick=()=>{const c=s.cliente_id?C(s.cliente_id):null;waSend(txt,c?c.tel:'',`Enviar comprobante de la venta N° ${s.numero}`)};
- const v=$('#rVoid');if(v)v.onclick=async()=>{if(await ask('Anular venta',`¿Anular la venta N° ${s.numero} por ${gs(s.total)}? El stock vuelve al inventario${s.metodo==='credito'?' y se descuenta de la cuenta del cliente':''}.`,'Anular venta',true)){try{await rpc('anular_venta',{vid:s.id});toast('Venta anulada');await load()}catch(e){toast(e.message,'bad')}}};
+ modal(`<h3>${s.anulada?'Venta anulada':live?'Venta registrada':'Venta N° '+esc(s.numero)}</h3><div class="rcpt">${esc(txt)}</div><div class="dact">${isA()&&!s.anulada&&s.id?`<button type="button" class="btn ghost" id="rVoid" style="margin-right:auto;color:var(--acc)">Anular venta</button>`:''}<button type="button" class="btn" id="rCopy">Copiar texto</button><button type="button" class="btn" id="rTk">Comprobante (imagen/PDF)</button><button class="btn pri">Listo</button></div>`);
+ $('#rCopy').onclick=()=>copy(txt);$('#rTk').onclick=()=>sendTicket(s);
+  const v=$('#rVoid');if(v)v.onclick=async()=>{if(await ask('Anular venta',`¿Anular la venta N° ${s.numero} por ${gs(s.total)}? El stock vuelve al inventario${s.metodo==='credito'?' y se descuenta de la cuenta del cliente':''}.`,'Anular venta',true)){try{await rpc('anular_venta',{vid:s.id});toast('Venta anulada');await load()}catch(e){toast(e.message,'bad')}}};
 }
 
 /* ---------- inventario ---------- */
@@ -721,13 +720,13 @@ $('#sT').onclick=e=>{const b=e.target.closest('[data-s]');if(b){const s=D.ventas
 
 /* ---------- ajustes ---------- */
 function renderAjustes(){if(!isA())return;
- if(document.activeElement?.closest?.('#v-ajustes .card:nth-child(2)')==null){$('#cfN').value=D.cfg.negocio||'';$('#cfL').value=nf.format(D.cfg.limite_defecto||0);$('#cfM').value=nf.format(D.cfg.promo_mix_precio||0);$('#cfR').value=D.cfg.ruc||'';$('#cfD').value=D.cfg.direccion||'';$('#cfT').value=D.cfg.telefono||'';$('#cfP').value=D.cfg.ticket_pie||'';$('#cfW').value=paper()}
+ if(document.activeElement?.closest?.('#v-ajustes .card:nth-child(2)')==null){$('#cfN').value=D.cfg.negocio||'';$('#cfL').value=nf.format(D.cfg.limite_defecto||0);$('#cfM').value=nf.format(D.cfg.promo_mix_precio||0);$('#cfR').value=D.cfg.ruc||'';$('#cfD').value=D.cfg.direccion||'';$('#cfT').value=D.cfg.telefono||'';$('#cfP').value=D.cfg.ticket_pie||''}
  const order={pendiente:0,admin:1,empleado:2,inactivo:3};
  $('#ulist').innerHTML=D.users.slice().sort((a,b)=>order[a.rol]-order[b.rol]).map(u=>`<div class="urow"><div><b>${esc(u.nombre||'(sin nombre)')}${u.id===me.id?' · vos':''}</b><span>${esc(u.email||'')}</span>${u.rol==='pendiente'?'<div><span class="chip wn" style="margin:4px 0 0">Esperando aprobación</span></div>':''}</div><select data-u="${u.id}" aria-label="Rol de ${esc(u.nombre||u.email)}">${opts(Object.entries(ROL),u.rol)}</select></div>`).join('')||'<p>No hay usuarios.</p>';
 }
 $('#ulist').addEventListener('change',async e=>{const s=e.target.closest('[data-u]');if(!s)return;try{await rpc('cambiar_rol',{uid:s.dataset.u,nuevo:s.value});toast('Rol actualizado: '+ROL[s.value]);await load()}catch(err){toast(err.message,'bad');await load()}});
 ['#cfL','#cfM'].forEach(s=>$(s).addEventListener('input',fmtIn));
-$('#cfS').onclick=async()=>{try{await rpc('guardar_config',{d:{negocio:$('#cfN').value,limite_defecto:num($('#cfL').value),promo_mix_precio:num($('#cfM').value),ruc:$('#cfR').value.trim(),direccion:$('#cfD').value.trim(),telefono:$('#cfT').value.trim(),ticket_pie:$('#cfP').value.trim()}});try{localStorage.setItem('despensa-papel',$('#cfW').value)}catch(x){}toast('Ajustes guardados');await load()}catch(e){toast(e.message,'bad')}};
+$('#cfS').onclick=async()=>{try{await rpc('guardar_config',{d:{negocio:$('#cfN').value,limite_defecto:num($('#cfL').value),promo_mix_precio:num($('#cfM').value),ruc:$('#cfR').value.trim(),direccion:$('#cfD').value.trim(),telefono:$('#cfT').value.trim(),ticket_pie:$('#cfP').value.trim()}});toast('Ajustes guardados');await load()}catch(e){toast(e.message,'bad')}};
 const csv=(h,rows)=>'﻿'+[h,...rows].map(r=>r.map(v=>{v=String(v??'');return/[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n');
 function dl(name,data){const u=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Descargado: '+name)}
 $$('[data-x]').forEach(b=>b.onclick=()=>{const k=b.dataset.x,t=today();
@@ -798,43 +797,81 @@ async function autoFoto(pid,manual){
   else toast((data&&data.error?data.error:'No se encontró foto')+' Podés subirla desde Editar.','bad')}
  catch(e){toast('No se pudo buscar la foto: '+errMsg(e.message),'bad')}}
 function phHTML(p,cls){const ini=String(p.nombre||'?').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();return p.foto&&/^https:\/\//.test(p.foto)?`<span class="${cls}"><img src="${esc(p.foto)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('none');this.replaceWith(document.createTextNode('${esc(ini)}'))"></span>`:`<span class="${cls} none" aria-hidden="true">${esc(ini)}</span>`}
-function paper(){try{return localStorage.getItem('despensa-papel')||'58'}catch(x){return'58'}}
 function waPhone(t){let d=String(t||'').replace(/\D/g,'');if(!d)return'';if(d.startsWith('0'))d='595'+d.slice(1);else if(d.length<=9)d='595'+d;return d}
 function waSend(text,tel,title){
  modal(`<h3>${esc(title||'Enviar por WhatsApp')}</h3><label>Número de WhatsApp (opcional)<input name="tel" type="tel" value="${esc(tel||'')}" placeholder="Ej.: 0981 123 456"></label><p class="mute" style="font-size:14px">Si lo dejás vacío, WhatsApp te deja elegir el contacto.</p><div class="rcpt">${esc(text)}</div><div class="dact"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="button" class="btn" id="waC">Copiar texto</button><button class="btn pri">Abrir WhatsApp</button></div>`,f=>{const n=waPhone(f.elements.tel.value);const url=`https://wa.me/${n}?text=${encodeURIComponent(text)}`;const w=window.open(url,'_blank','noopener');if(!w)location.href=url});
  $('#waC').onclick=()=>copy(text);
 }
-function ticketHTML(title,lines,foot){const w=paper(),width=w==='80'?'72mm':w==='a4'?'180mm':'48mm',fs=w==='a4'?'13px':'11.5px';
- return`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:${w==='a4'?'A4':(w==='80'?'80mm':'58mm')+' auto'};margin:${w==='a4'?'15mm':'2mm'}}body{margin:0;font:${fs}/1.35 ui-monospace,Menlo,Consolas,monospace;color:#000}.t{width:${width};margin:0 auto}h1{font-size:1.25em;text-align:center;margin:0 0 2px}.c{text-align:center}.r{display:flex;justify-content:space-between;gap:6px}.r span:last-child{white-space:nowrap}hr{border:0;border-top:1px dashed #000;margin:6px 0}.b{font-weight:700;font-size:1.15em}.s{font-size:.9em}@media screen{body{background:#eee;padding:16px}.t{background:#fff;padding:10px;box-shadow:0 2px 8px #0003}}</style></head><body><div class="t">${lines}<hr><div class="c s">${foot}</div></div><script>addEventListener('load',()=>{setTimeout(()=>print(),300)})<\/script></body></html>`}
-function openPrint(html){const w=window.open('','_blank');if(!w){toast('Permití las ventanas emergentes para imprimir','bad');return}w.document.open();w.document.write(html);w.document.close()}
-function headLines(){const c=D.cfg;return`<h1>${esc(c.negocio||'Despensa Santa Clara')}</h1>${c.ruc?`<div class="c s">RUC: ${esc(c.ruc)}</div>`:''}${c.direccion?`<div class="c s">${esc(c.direccion)}</div>`:''}${c.telefono?`<div class="c s">Tel.: ${esc(c.telefono)}</div>`:''}`}
-function itemLines(items){return items.map(l=>`<div>${esc(l.nombre)}</div><div class="r s"><span>&nbsp;${l.qty} x ${nf.format(l.precio)}</span><span>${nf.format(l.qty*l.precio)}</span></div>`).join('')}
-function printTicket(s){
- let L=headLines()+`<hr><div class="b">Venta N° ${esc(s.numero)}</div><div class="s">${fd(s.fecha)} ${ft(s.fecha)}</div><div class="s">Atendió: ${esc(s.usuario_nombre||'')}</div>${s.cliente_nombre?`<div class="s">Cliente: ${esc(s.cliente_nombre)}</div>`:''}${s.anulada?'<div class="c b">*** ANULADA ***</div>':''}<hr>`+itemLines(s.items)+'<hr>';
- if(+s.descuento)L+=`<div class="r"><span>Promociones</span><span>-${nf.format(s.descuento)}</span></div>`;
- if(+s.garantia)L+=`<div class="r"><span>Garantía envases</span><span>${nf.format(s.garantia)}</span></div>`;
- L+=`<div class="r b"><span>TOTAL Gs.</span><span>${nf.format(s.total)}</span></div><div class="r"><span>Pago</span><span>${esc(METHODS[s.metodo]||s.metodo)}</span></div>`;
- if(s.metodo==='efectivo'&&s.recibido!=null)L+=`<div class="r"><span>Recibido</span><span>${nf.format(s.recibido)}</span></div><div class="r"><span>Vuelto</span><span>${nf.format(s.vuelto)}</span></div>`;
- if(s.compromiso)L+=`<div class="s">Compromiso de pago: ${fday(s.compromiso)}</div>`;
- openPrint(ticketHTML('Ticket '+s.numero,L,`${esc(D.cfg.ticket_pie||'¡Gracias por su compra!')}<br>Comprobante interno, no válido como factura`));
+/* Comprobantes como imagen (PNG) o PDF, para enviar por WhatsApp sin impresora */
+function drawDoc(blocks){
+ const W=600,P=34,S=2,cv=document.createElement('canvas'),g=cv.getContext('2d'),F='"Red Hat Text",Arial,sans-serif';
+ const font=(sz,b)=>`${b?'700 ':''}${sz}px ${F}`;
+ const wrap=(t,sz,b,maxw)=>{g.font=font(sz,b);const out=[];let line='';String(t).split(/\s+/).forEach(w=>{const tst=line?line+' '+w:w;if(g.measureText(tst).width>maxw&&line){out.push(line);line=w}else line=tst});if(line)out.push(line);return out.length?out:['']};
+ const ops=[];let y=P;
+ for(const b of blocks){
+  if(b.hr){ops.push({hr:1,y:y+8});y+=18;continue}
+  if(b.gap){y+=b.gap;continue}
+  const sz=b.size||19,lh=Math.round(sz*1.35);
+  if(b.row){const rw=(g.font=font(sz,b.bold),g.measureText(b.row[1]).width);const ls=wrap(b.row[0],sz,b.bold,W-2*P-rw-16);ls.forEach((l,k)=>{ops.push({t:l,x:P,y:y+sz,sz,b:b.bold,al:'left',c:b.color});if(k===0)ops.push({t:b.row[1],x:W-P,y:y+sz,sz,b:b.bold,al:'right',c:b.color});y+=lh});continue}
+  wrap(b.t,sz,b.bold,W-2*P).forEach(l=>{ops.push({t:l,x:b.center?W/2:P,y:y+sz,sz,b:b.bold,al:b.center?'center':'left',c:b.color});y+=lh})}
+ y+=P;cv.width=W*S;cv.height=y*S;g.scale(S,S);g.fillStyle='#fff';g.fillRect(0,0,W,y);g.fillStyle='#0b1f4b';g.fillRect(0,0,W,8);
+ for(const o of ops){if(o.hr){g.strokeStyle='#9aa3b8';g.setLineDash([6,5]);g.lineWidth=1.5;g.beginPath();g.moveTo(P,o.y);g.lineTo(W-P,o.y);g.stroke();continue}
+  g.font=font(o.sz,o.b);g.fillStyle=o.c||'#111827';g.textAlign=o.al;g.fillText(o.t,o.x,o.y)}
+ return cv}
+function headBlocks(){const c=D.cfg,b=[{t:c.negocio||'Despensa Santa Clara',size:30,bold:1,center:1,color:'#0b1f4b'}];
+ if(c.ruc)b.push({t:'RUC: '+c.ruc,size:16,center:1,color:'#4b5563'});if(c.direccion)b.push({t:c.direccion,size:16,center:1,color:'#4b5563'});if(c.telefono)b.push({t:'Tel. / WhatsApp: '+c.telefono,size:16,center:1,color:'#4b5563'});return b}
+function itemBlocks(items){const b=[];items.forEach(l=>{b.push({t:l.nombre,size:18,bold:1});b.push({row:[`   ${l.qty} x ${gs(l.precio)}`,gs(l.qty*l.precio)],size:17})});return b}
+function ticketBlocks(s){const b=headBlocks();b.push({hr:1},{t:`Comprobante de venta N° ${s.numero}`,size:21,bold:1},{t:`${fd(s.fecha)} · ${ft(s.fecha)}`,size:16,color:'#4b5563'});
+ if(s.cliente_nombre)b.push({t:'Cliente: '+s.cliente_nombre,size:16});if(s.anulada)b.push({t:'*** VENTA ANULADA ***',size:20,bold:1,center:1,color:'#d10f58'});
+ b.push({hr:1},...itemBlocks(s.items),{hr:1});
+ if(+s.descuento)b.push({row:['Descuento promociones','- '+gs(s.descuento)],size:17,color:'#0c7a4a'});
+ if(+s.garantia)b.push({row:['Garantía de envases',gs(s.garantia)],size:17});
+ b.push({row:['TOTAL',gs(s.total)],size:26,bold:1,color:'#0b1f4b'},{row:['Forma de pago',METHODS[s.metodo]||s.metodo],size:17});
+ if(s.metodo==='efectivo'&&s.recibido!=null)b.push({row:['Recibido',gs(s.recibido)],size:17},{row:['Vuelto',gs(s.vuelto)],size:17});
+ if(s.metodo==='credito')b.push({t:'Venta a crédito: se suma a la cuenta del cliente.',size:16,color:'#d10f58'});
+ if(s.compromiso)b.push({t:'Compromiso de pago: '+fday(s.compromiso),size:16,bold:1});
+ b.push({hr:1},{t:D.cfg.ticket_pie||'¡Gracias por su compra!',size:18,bold:1,center:1},{t:'Comprobante interno, no válido como factura',size:14,center:1,color:'#6b7280'});return b}
+function presBlocks(cli,dias){const{k,items}=presData(),b=headBlocks();
+ b.push({hr:1},{t:'PRESUPUESTO',size:24,bold:1,center:1,color:'#0b1f4b'},{t:`${fd(Date.now())} · válido por ${dias} día${dias==1?'':'s'}`,size:16,center:1,color:'#4b5563'});
+ if(cli)b.push({t:'Cliente: '+cli,size:17});b.push({hr:1},...itemBlocks(items),{hr:1});
+ if(k.disc)b.push({row:['Descuento promociones','- '+gs(k.disc)],size:17,color:'#0c7a4a'});if(k.gar)b.push({row:['Garantía de envases',gs(k.gar)],size:17});
+ b.push({row:['TOTAL',gs(k.total)],size:26,bold:1,color:'#0b1f4b'});
+ if(k.nch||k.ngr)b.push({t:'Las botellas retornables requieren envase o garantía.',size:15,color:'#4b5563'});
+ b.push({hr:1},{t:'Precios sujetos a disponibilidad de stock.',size:15,center:1,color:'#6b7280'},{t:'Presupuesto sin valor fiscal',size:14,center:1,color:'#6b7280'});return b}
+function cvBlob(cv,type,q){return new Promise(r=>cv.toBlob(r,type,q))}
+async function pdfFromCanvas(cv){
+ const img=new Uint8Array(await (await cvBlob(cv,'image/jpeg',.92)).arrayBuffer()),W=226.77,H=W*cv.height/cv.width,enc=new TextEncoder(),parts=[],offs=[];let off=0;
+ const push=x=>{const u=typeof x==='string'?enc.encode(x):x;parts.push(u);off+=u.length};
+ const obj=(n,body)=>{offs[n]=off;push(n+' 0 obj\n');(Array.isArray(body)?body:[body]).forEach(push);push('\nendobj\n')};
+ push('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+ obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W.toFixed(2)} ${H.toFixed(2)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+ obj(4,[`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n`,img,'\nendstream']);
+ const cs=`q ${W.toFixed(2)} 0 0 ${H.toFixed(2)} 0 0 cm /Im0 Do Q`;obj(5,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+ const xr=off;push('xref\n0 6\n0000000000 65535 f \n'+[1,2,3,4,5].map(n=>String(offs[n]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+ return new Blob(parts,{type:'application/pdf'})}
+function saveBlob(b,name){const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+async function docModal(title,blocks,name,tel,msg){
+ try{await document.fonts.ready}catch(x){}
+ const cv=drawDoc(blocks),png=await cvBlob(cv,'image/png'),url=URL.createObjectURL(png);
+ modal(`<h3>${esc(title)}</h3><img src="${url}" alt="Vista previa" style="width:100%;max-width:340px;justify-self:center;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px rgb(0 0 0/.1)"><label>WhatsApp del cliente (opcional)<input name="tel" type="tel" value="${esc(tel||'')}" placeholder="Ej.: 0981 123 456"></label><p class="mute" style="font-size:13px;margin:0" id="docH"></p><div class="dact"><button class="btn pri" style="flex:1 1 100%;order:-1;min-height:50px">Enviar por WhatsApp</button><button type="button" class="btn ghost" data-close>Cerrar</button><button type="button" class="btn" id="dPdf">Descargar PDF</button><button type="button" class="btn" id="dPng">Descargar imagen</button></div>`,async f=>{
+  const file=new File([png],name+'.png',{type:'image/png'}),n=waPhone(f.elements.tel.value);
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:msg});return}catch(e){if(e&&e.name==='AbortError')return false}}
+  saveBlob(png,name+'.png');toast('Imagen descargada: adjuntala en el chat de WhatsApp');
+  const w=window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`,'_blank','noopener');if(!w)location.href=`https://wa.me/${n}?text=${encodeURIComponent(msg)}`;},false);
+ $('#docH').textContent=navigator.canShare&&navigator.canShare({files:[new File([png],'x.png',{type:'image/png'})]})?'Al tocar "Enviar por WhatsApp" elegí WhatsApp y el contacto del cliente.':'En esta computadora se descarga la imagen y se abre WhatsApp con el número: adjuntá la imagen en el chat.';
+ $('#dPng').onclick=()=>saveBlob(png,name+'.png');
+ $('#dPdf').onclick=async()=>{saveBlob(await pdfFromCanvas(cv),name+'.pdf')};
+ $('#dlg').addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});
 }
+function sendTicket(s){const c=s.cliente_id?C(s.cliente_id):null;docModal(`Comprobante de venta N° ${s.numero}`,ticketBlocks(s),`comprobante-${s.numero}`,c?c.tel:'',`${D.cfg.negocio||'Despensa Santa Clara'}: comprobante de su compra N° ${s.numero} por ${gs(s.total)}. ¡Gracias!`)}
 function presData(){const k=calc();return{k,items:cart.map(l=>{const p=P(l.pid);return{nombre:p.nombre,qty:l.qty,precio:p.precio}})}}
-function presText(cli,dias){const{k,items}=presData(),c=D.cfg,ln='--------------------';
- let t=`*${c.negocio||'Despensa Santa Clara'}*\n*Presupuesto* · ${fd(Date.now())}\n`+(cli?`Para: ${cli}\n`:'')+ln+'\n';
- items.forEach(i=>{t+=`${i.qty} x ${i.nombre}\n   ${gs(i.precio)} c/u = ${gs(i.qty*i.precio)}\n`});
- t+=ln+'\n';if(k.disc)t+=`Descuento por promociones: -${gs(k.disc)}\n`;if(k.gar)t+=`Garantía de envases: ${gs(k.gar)}\n`;
- t+=`*TOTAL: ${gs(k.total)}*\n`;if(k.nch||k.ngr)t+=`Las botellas retornables requieren envase o garantía.\n`;
- t+=`Válido por ${dias} día${dias==1?'':'s'}. Precios sujetos a disponibilidad de stock.`+(c.telefono?`\nConsultas: ${c.telefono}`:'')+(c.direccion?`\n${c.direccion}`:'');return t}
-function presForm(print){if(!cart.length)return toast('Agregá productos al carrito para armar el presupuesto','bad');
+function presForm(){if(!cart.length)return toast('Agregá productos al carrito para armar el presupuesto','bad');
  const c=C($('#cliSel').value);
- modal(`<h3>${print?'Imprimir presupuesto':'Presupuesto por WhatsApp'}</h3><p class="mute" style="font-size:14px">No descuenta stock ni registra venta. El carrito queda como está.</p><div class="fg"><label>Cliente (opcional)<input name="cli" maxlength="60" value="${esc(c?c.nombre:'')}"></label>${print?'':`<label>WhatsApp del cliente (opcional)<input name="tel" type="tel" value="${esc(c?c.tel:'')}" placeholder="0981 123 456"></label>`}<label>Válido por (días)<input name="dias" type="number" min="1" value="3"></label></div><div class="rcpt" id="presT"></div><div class="dact"><button type="button" class="btn ghost" data-close>Cancelar</button>${print?'':'<button type="button" class="btn" id="presC">Copiar texto</button>'}<button class="btn pri">${print?'Imprimir':'Abrir WhatsApp'}</button></div>`,f=>{
-  const cli=f.elements.cli.value.trim(),dias=Math.max(1,num(f.elements.dias.value)||3);
-  if(print){const{k,items}=presData();let L=headLines()+`<hr><div class="c b">PRESUPUESTO</div><div class="r s"><span>${fd(Date.now())}</span><span>Válido ${dias} día${dias==1?'':'s'}</span></div>${cli?`<div class="s">Cliente: ${esc(cli)}</div>`:''}<hr>`+itemLines(items)+'<hr>';if(k.disc)L+=`<div class="r"><span>Promociones</span><span>-${nf.format(k.disc)}</span></div>`;if(k.gar)L+=`<div class="r"><span>Garantía envases</span><span>${nf.format(k.gar)}</span></div>`;L+=`<div class="r b"><span>TOTAL Gs.</span><span>${nf.format(k.total)}</span></div>`;openPrint(ticketHTML('Presupuesto',L,'Presupuesto sin valor fiscal.<br>Precios sujetos a disponibilidad de stock.'));return}
-  const url=`https://wa.me/${waPhone(f.elements.tel.value)}?text=${encodeURIComponent(presText(cli,dias))}`;const w=window.open(url,'_blank','noopener');if(!w)location.href=url});
- const f=$('#dlgf'),upd=()=>{$('#presT').textContent=presText(f.elements.cli.value.trim(),Math.max(1,num(f.elements.dias.value)||3))};f.addEventListener('input',upd);upd();
- const pc=$('#presC');if(pc)pc.onclick=()=>copy(presText(f.elements.cli.value.trim(),Math.max(1,num(f.elements.dias.value)||3)));
+ modal(`<h3>Presupuesto</h3><p class="mute" style="font-size:14px">No descuenta stock ni registra venta. El carrito queda como está.</p><div class="fg"><label>Cliente (opcional)<input name="cli" maxlength="60" value="${esc(c?c.nombre:'')}"></label><label>Válido por (días)<input name="dias" type="number" min="1" value="3"></label></div><div class="dact"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Generar presupuesto</button></div>`,f=>{
+  const cli=f.elements.cli.value.trim(),dias=Math.max(1,num(f.elements.dias.value)||3),{k}=presData();
+  setTimeout(()=>docModal('Presupuesto',presBlocks(cli,dias),`presupuesto-${today()}`,c?c.tel:'',`${D.cfg.negocio||'Despensa Santa Clara'}: presupuesto${cli?' para '+cli:''} por ${gs(k.total)}, válido por ${dias} día${dias==1?'':'s'}.`),50)});
 }
-$('#presB').onclick=()=>presForm(false);$('#presP').onclick=()=>presForm(true);
+$('#presB').onclick=()=>presForm();
 
 /* ---------- auditoría (administrador) ---------- */
 let aper='hoy';
