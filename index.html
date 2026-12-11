@@ -241,8 +241,8 @@ tr.low td:first-child{box-shadow:inset 4px 0 var(--warn)}tr.out td:first-child{b
 </section>
 
 <section class="view" id="v-inventario">
- <div class="vh"><div><h2>Inventario</h2><p class="mute" id="invSub"></p></div><div class="btns" style="flex:0 1 auto"><button class="btn pri" id="facB">Cargar con foto de factura</button><button class="btn" id="facL">Facturas cargadas</button><button class="btn adm" id="newP">+ Nuevo producto</button></div></div>
- <input type="file" id="facF" accept="image/*" capture="environment" hidden>
+ <div class="vh"><div><h2>Inventario</h2><p class="mute" id="invSub"></p></div><div class="btns" style="flex:0 1 auto"><button class="btn pri" id="pfB">Foto del producto</button><button class="btn" id="facB">Foto de factura</button><button class="btn" id="facL">Facturas cargadas</button><button class="btn adm" id="newP">+ Nuevo producto</button></div></div>
+ <input type="file" id="pfF" accept="image/*" capture="environment" hidden><input type="file" id="facF" accept="image/*" capture="environment" hidden>
  <div class="kpis" id="invK"></div>
  <div class="bar"><input class="grow" id="iq" type="search" placeholder="Buscar por nombre, código o categoría" aria-label="Buscar"><select id="icat" aria-label="Categoría"></select><label class="chk"><input type="checkbox" id="ilow"> Solo stock bajo o agotado</label></div>
  <div class="card"><table class="stack" id="invT"><thead><tr><th>Código</th><th>Producto</th><th class="num adm">Costo</th><th class="num">Precio</th><th>Promo</th><th class="num">Stock</th><th class="num">Mínimo</th><th class="num adm">Valor a costo</th><th></th></tr></thead><tbody></tbody></table></div>
@@ -257,6 +257,7 @@ tr.low td:first-child{box-shadow:inset 4px 0 var(--warn)}tr.out td:first-child{b
 .cli.debt .bal b{color:var(--acc)}.cli.zero .bal b{color:var(--ok)}
 .meter{height:8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--pri)}
 .meter.hi i{background:var(--warn)}.meter.over i{background:var(--acc)}
+.pfhd{display:flex;gap:12px;align-items:center}.pfhd img{width:76px;height:76px;object-fit:cover;border-radius:10px;border:1px solid var(--line);flex:none}
 .cli .acts{display:flex;flex-wrap:wrap;gap:6px}.cli .acts .btn{flex:1 1 calc(50% - 6px)}
 </style>
 <section class="view" id="v-credito">
@@ -570,8 +571,8 @@ function renderInv(){
  const L=ps.filter(p=>(!q||(p.nombre+' '+p.sku+' '+p.categoria).toLowerCase().includes(q))&&(!cat||p.categoria===cat)&&(!ol||st(p)!=='ok')).sort((a,b)=>o[st(a)]-o[st(b)]||a.categoria.localeCompare(b.categoria,'es')||a.nombre.localeCompare(b.nombre,'es'));
  $('#invT tbody').innerHTML=L.length?L.map(p=>{const s=st(p),co=D.costos[p.id]||0;return`<tr class="${s}"><td class="full mono" data-l="Código">${esc(p.sku)}</td><td class="full" data-l="Producto"><div class="pcell">${phHTML(p,'thumb')}<div><b>${esc(p.nombre)}</b><div><span class="chip" style="margin-left:0">${esc(p.categoria)}</span>${p.envase?`<span class="chip">envase ${p.envase==='chica'?'chico':'grande'}</span>`:''}</div></div></div></td><td class="num adm" data-l="Costo">${co?gs(co):'<span class="chip wn">cargar</span>'}</td><td class="num" data-l="Precio"><b>${gs(p.precio)}</b></td><td data-l="Promo">${promoTxt(p)?`<span class="chip pr">${promoTxt(p)}</span>`:'<span class="mute">—</span>'}</td><td class="num" data-l="Stock"><span class="badge ${s}">${nf.format(p.stock)}</span></td><td class="num" data-l="Mínimo">${p.minimo}</td><td class="num adm" data-l="Valor a costo">${gs(Math.max(0,p.stock)*co)}</td><td class="acts"><button class="btn sm" data-a="repo" data-id="${p.id}">Reponer</button>${isA()?`<button class="btn sm" data-a="edit" data-id="${p.id}">Editar</button><button class="btn sm ghost" data-a="del" data-id="${p.id}">Eliminar</button>`:''}</td></tr>`}).join(''):`<tr><td class="full empty" colspan="9">${ps.length?'Ningún producto coincide.':'Todavía no hay productos.'}</td></tr>`;
 }
-function prodForm(p){const nw=!p;p=p||{sku:'',nombre:'',categoria:'',precio:'',stock:0,minimo:5,promo_cant:'',promo_precio:'',promo_grupo:'',envase:''};const co=nw?'':D.costos[p.id]||0;
- modal(`<h3>${nw?'Nuevo producto':'Editar producto'}</h3>${nw?'':`<div class="fotoed">${phHTML(p,'thumb')}<div class="btns" style="flex:1"><button type="button" class="btn sm" id="fotoAuto">Buscar foto</button><button type="button" class="btn sm" id="fotoUp">Subir foto</button>${p.foto?'<button type="button" class="btn sm ghost" id="fotoDel">Quitar foto</button>':''}<input type="file" id="fotoF" accept="image/*" hidden></div></div>`}<div class="fg">
+function prodForm(p,pre,fotoBlob){const nw=!p;p=p||Object.assign({sku:'',nombre:'',categoria:'',precio:'',stock:0,minimo:5,promo_cant:'',promo_precio:'',promo_grupo:'',envase:''},pre||{});const co=nw?'':D.costos[p.id]||0;
+ modal(`<h3>${nw?'Nuevo producto':'Editar producto'}</h3>${nw&&pre?'<p class="note">Datos completados a partir de la foto: revisalos y poné el precio de venta.</p>':''}${nw?'':`<div class="fotoed">${phHTML(p,'thumb')}<div class="btns" style="flex:1"><button type="button" class="btn sm" id="fotoAuto">Buscar foto</button><button type="button" class="btn sm" id="fotoUp">Subir foto</button>${p.foto?'<button type="button" class="btn sm ghost" id="fotoDel">Quitar foto</button>':''}<input type="file" id="fotoF" accept="image/*" hidden></div></div>`}<div class="fg">
  <label>Código<input name="sku" required maxlength="30" value="${esc(p.sku)}" autocomplete="off"></label>
  <label>Categoría<input name="categoria" required maxlength="40" list="catl" value="${esc(p.categoria)}"><datalist id="catl">${cats().map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
  <label class="w">Nombre<input name="nombre" required maxlength="80" value="${esc(p.nombre)}"></label>
@@ -586,7 +587,7 @@ function prodForm(p){const nw=!p;p=p||{sku:'',nombre:'',categoria:'',precio:'',s
  <div class="dact"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">${nw?'Agregar':'Guardar'}</button></div>`,async f=>{
   const e=f.elements,d={id:nw?null:p.id,sku:e.sku.value,nombre:e.nombre.value,categoria:e.categoria.value,precio:num(e.precio.value),costo:num(e.costo.value),minimo:num(e.minimo.value),promo_cant:num(e.promo_cant.value),promo_precio:num(e.promo_precio.value),promo_grupo:e.promo_grupo.value,envase:e.envase.value};
   const ns=num(e.stock.value);if(nw||ns!==p.stock)d.stock=ns;
-  const id=await rpc('guardar_producto',{d});toast(nw?'Producto agregado':'Cambios guardados');await load();if(nw&&id)autoFoto(id)});
+  const id=await rpc('guardar_producto',{d});toast(nw?'Producto agregado':'Cambios guardados');await load();if(nw&&id)autoFoto(id,false,fotoBlob)});
  if(!nw){$('#fotoAuto').onclick=async()=>{$('#dlg').close();await autoFoto(p.id,true)};$('#fotoUp').onclick=()=>$('#fotoF').click();$('#fotoF').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{toast('Subiendo foto…');const{blob}=await shrink(file,700);const path=`${p.id}-${Date.now()}.jpg`;const{error}=await sb.storage.from('productos').upload(path,blob,{contentType:'image/jpeg',upsert:true});if(error)throw new Error(error.message);const url=sb.storage.from('productos').getPublicUrl(path).data.publicUrl;await rpc('set_foto_producto',{pid:p.id,url});toast('Foto actualizada');$('#dlg').close();await load()}catch(err){toast(errMsg(err.message),'bad')}};
   const fd2=$('#fotoDel');if(fd2)fd2.onclick=async()=>{try{await rpc('set_foto_producto',{pid:p.id,url:''});toast('Foto quitada');$('#dlg').close();await load()}catch(err){toast(err.message,'bad')}}}
  $$('#dlgf input[name=costo],#dlgf input[name=precio],#dlgf input[name=promo_precio]').forEach(i=>i.addEventListener('input',fmtIn));
@@ -661,7 +662,7 @@ function debtForm(c){if(!isA())return toast('Solo el administrador puede cargar 
  <div class="dact"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Cargar deuda</button></div>`,async f=>{
   const a=num(f.elements.a.value);if(a<=0){toast('Ingresá un monto','bad');return false}
   const r=await rpc('registrar_deuda',{cid:c.id,monto:a,concepto:f.elements.n.value.trim(),compromiso:f.elements.cp.value||null});toast(`Deuda de ${gs(a)} cargada · ahora debe ${gs(r)}`);await load();
-  const c2=C(c.id)||c;if(await ask('Deuda cargada',`${c.nombre} ahora debe ${gs(r)}. ¿Le mandás el resumen por WhatsApp?`,'Enviar resumen'))sendDebt(c2)});
+  setTimeout(async()=>{if(await ask('Deuda cargada',`${c.nombre} ahora debe ${gs(r)}. ¿Le mandás el resumen por WhatsApp?`,'Enviar resumen'))setTimeout(()=>sendDebt(C(c.id)||c),0)},0)});
  const f=$('#dlgf');f.elements.a.addEventListener('input',e=>{fmtIn(e);const a=num(f.elements.a.value);$('#dNew').textContent=a>0?`Quedará debiendo ${gs(b+a)}`+(c.limite&&b+a>c.limite?` (supera su límite de ${gs(c.limite)})`:''):''});
 }
 function debtBlocks(c){const L=D.cuenta.filter(l=>l.cliente_id===c.id),anu=anulados(L),b=saldo(c.id);
@@ -789,6 +790,42 @@ $('#arqAw').innerHTML=arqHTML('arqA');arqBind('arqA','#openAmt');
 /* ---------- carga de stock con foto de factura ---------- */
 function shrink(file,max){return new Promise((ok,bad)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const m=max||1800,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>{if(!b)return bad(new Error('No se pudo procesar la foto'));const fr=new FileReader();fr.onload=()=>ok({blob:b,b64:String(fr.result).split(',')[1]});fr.readAsDataURL(b)},'image/jpeg',.85)};im.onerror=()=>bad(new Error('No se pudo abrir la imagen'));im.src=u})}
 $('#facB').onclick=()=>$('#facF').click();
+/* Carga de stock con foto del producto: la IA lo reconoce y solo hay que ajustar la cantidad */
+$('#pfB').onclick=()=>$('#pfF').click();
+$('#pfF').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
+ modal(`<h3>Reconociendo el producto…</h3><p class="mute">La inteligencia artificial está mirando la foto. Tarda unos segundos.</p><div class="dact"><button type="button" class="btn ghost" data-close>Cancelar</button></div>`);
+ let cancel=false;$('#dlg').addEventListener('close',()=>{cancel=true},{once:true});
+ try{const{blob,b64}=await shrink(file,1400);
+  const{data,error}=await sb.functions.invoke('identificar-producto',{body:{imagen:b64,mime:'image/jpeg'}});
+  if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(x){}throw new Error(m)}
+  if(data&&data.error)throw new Error(data.error);
+  if(!cancel)pfReview(data||{},blob,file)}
+ catch(err){if($('#dlg').open)$('#dlg').close();toast(errMsg(err.message),'bad')}};
+const pBySku=k=>k?D.prods.find(p=>p.sku.toUpperCase()===String(k).toUpperCase()):null;
+function pfReview(d,blob,file){const url=URL.createObjectURL(blob),p=pBySku(d.sku),alts=(d.alternativas||[]).map(pBySku).filter(Boolean),u=Math.max(1,+d.unidades||1);
+ const desc=[d.marca,d.variedad,d.contenido,d.envase_tipo].filter(Boolean).join(' · ');
+ const ord=[...(p?[p]:[]),...alts,...D.prods.filter(x=>x!==p&&!alts.includes(x)).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'))];
+ const po=opts([['','— Elegí el producto —'],...ord.map(x=>[x.id,`${x.nombre} · stock ${nf.format(x.stock)}`])],p?p.id:'');
+ if(d.reconocido===false&&!p){URL.revokeObjectURL(url);modal(`<h3>No se reconoció el producto</h3><p>${esc(d.nota||'Sacá la foto de frente a la etiqueta, con buena luz y sin reflejos.')}</p><div class="dact"><button type="button" class="btn ghost" data-close>Cerrar</button><button class="btn pri">Sacar otra foto</button></div>`,()=>{setTimeout(()=>$('#pfF').click(),0)});return}
+ modal(`<h3>${p?'Reponer stock':'Producto no registrado'}</h3>
+ <div class="pfhd"><img src="${url}" alt="Tu foto"><div><b>${esc(d.nombre||'Producto')}</b><div class="mute" style="font-size:13px">${esc(desc)}${d.confianza&&d.confianza!=='alta'?` · reconocimiento ${esc(d.confianza)}`:''}</div>${d.codigo_barras?`<div class="mute mono" style="font-size:12px">Cód. barras ${esc(d.codigo_barras)}</div>`:''}</div></div>
+ ${p?'':`<p class="note wn">No lo encontré en tu inventario.${isA()?' Podés crearlo con los datos de la foto o elegirlo de la lista si ya existe con otro nombre.':' Si ya existe con otro nombre, elegilo de la lista; si es nuevo, el administrador tiene que crearlo.'}</p>`}
+ <div class="fg"><label class="w">Producto del inventario<select name="pid">${po}</select></label>
+ <label>Unidades que ingresan<input name="q" type="number" inputmode="numeric" min="1" required value="${u}"></label>
+ ${isA()?`<label>Precio de compra c/u (opcional)<input name="c" inputmode="numeric" placeholder="Sin cambios"></label>`:''}
+ ${d.explicacion_unidades?`<p class="w mute" style="font-size:13px;margin:0">${esc(d.explicacion_unidades)}</p>`:''}</div>
+ <p class="note" id="pfS"></p>
+ <div class="dact"><button type="button" class="btn ghost" data-close>Cancelar</button>${isA()?'<button type="button" class="btn" id="pfNew">Crear producto nuevo</button>':''}<button class="btn pri">Registrar entrada</button></div>`,async f=>{
+  const pid=f.elements.pid.value,q=num(f.elements.q.value);if(!pid){toast('Elegí el producto del inventario','bad');return false}if(q<1){toast('Ingresá las unidades','bad');return false}
+  const pp=P(pid),c=f.elements.c&&f.elements.c.value.trim()!==''?num(f.elements.c.value):null;
+  await rpc('reponer',{pid,cant:q,costo_nuevo:c,ref:'Carga con foto del producto'});URL.revokeObjectURL(url);toast(`+${q} ${pp.nombre}`);await load();
+  if(!pp.foto&&isA())subirFotoProd(pid,blob).then(load).catch(()=>{});
+  const st=(P(pid)||pp).stock;setTimeout(async()=>{if(await ask('Entrada registrada',`${pp.nombre}: ahora hay ${nf.format(st)} unidades. ¿Cargás otro producto?`,'Sacar otra foto'))$('#pfF').click()},0)});
+ const f=$('#dlgf'),upd=()=>{const pp=P(f.elements.pid.value),q=num(f.elements.q.value);$('#pfS').textContent=pp?`Stock de ${pp.nombre}: ${nf.format(pp.stock)} → ${nf.format(pp.stock+Math.max(0,q))}`:''};
+ f.addEventListener('input',e=>{if(e.target.name==='c')fmtIn(e);upd()});upd();
+ setTimeout(()=>{const q=f.elements.q;q.focus();q.select()},60);
+ const nb=$('#pfNew');if(nb)nb.onclick=()=>{const pre={sku:d.sku_sugerido||'',nombre:d.nombre||'',categoria:d.categoria||'',stock:num(f.elements.q.value)||u,envase:d.retornable||''};$('#dlg').close();URL.revokeObjectURL(url);setTimeout(()=>prodForm(null,pre,file),50)};
+}
 $('#facF').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
  modal(`<h3>Leyendo la factura…</h3><p class="mute">La inteligencia artificial está leyendo la foto. Tarda entre 5 y 20 segundos.</p><div class="dact"><button type="button" class="btn ghost" data-close>Cancelar</button></div>`);
  let cancel=false;$('#dlg').addEventListener('close',()=>{cancel=true},{once:true});
@@ -826,13 +863,16 @@ $('#facL').onclick=()=>{const L=D.facs;
  $('#dlgf').addEventListener('click',async e=>{const b=e.target.closest('[data-ff]');if(!b)return;e.preventDefault();const{data,error}=await sb.storage.from('facturas').createSignedUrl(b.dataset.ff,600);if(error)return toast(errMsg(error.message),'bad');window.open(data.signedUrl,'_blank','noopener')})};
 
 /* ---------- fotos, presupuesto y ticket ---------- */
-async function autoFoto(pid,manual){
- toast('Buscando foto del producto…');
+async function subirFotoProd(pid,blob){const path=`${pid}-${Date.now()}.jpg`;const{error}=await sb.storage.from('productos').upload(path,blob,{contentType:'image/jpeg',upsert:true});if(error)throw new Error(error.message);await rpc('set_foto_producto',{pid,url:sb.storage.from('productos').getPublicUrl(path).data.publicUrl})}
+async function autoFoto(pid,manual,fallback){
+ toast('Buscando foto del producto…');let ok=false,m0='';
  try{const{data,error}=await sb.functions.invoke('foto-producto',{body:{pid,buscar:true}});
   let m='';if(error){try{m=(await error.context.json()).error}catch(x){m=error.message}throw new Error(m)}
-  if(data&&data.encontrada){toast('Foto agregada'+(data.fuente?': '+data.fuente:''));await load()}
-  else toast((data&&data.error?data.error:'No se encontró foto')+' Podés subirla desde Editar.','bad')}
- catch(e){toast('No se pudo buscar la foto: '+errMsg(e.message),'bad')}}
+  if(data&&data.encontrada){ok=true;toast('Foto agregada'+(data.fuente?': '+data.fuente:''));await load()}
+  else m0=(data&&data.error?data.error:'No se encontró foto')}
+ catch(e){m0='No se pudo buscar la foto: '+errMsg(e.message)}
+ if(!ok&&fallback&&!manual){try{const{blob}=await shrink(fallback,700);await subirFotoProd(pid,blob);toast('Se usó tu foto como imagen del producto');await load();return}catch(e){}}
+ if(!ok)toast(m0+' Podés subirla desde Editar.','bad')}
 function phHTML(p,cls){const ini=String(p.nombre||'?').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();return p.foto&&/^https:\/\//.test(p.foto)?`<span class="${cls}"><img src="${esc(p.foto)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('none');this.replaceWith(document.createTextNode('${esc(ini)}'))"></span>`:`<span class="${cls} none" aria-hidden="true">${esc(ini)}</span>`}
 function waPhone(t){let d=String(t||'').replace(/\D/g,'');if(!d)return'';if(d.startsWith('0'))d='595'+d.slice(1);else if(d.length<=9)d='595'+d;return d}
 function waSend(text,tel,title){
