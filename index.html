@@ -164,6 +164,7 @@ tr.low td:first-child{box-shadow:inset 4px 0 var(--warn)}tr.out td:first-child{b
 .cfoot .seg{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.cfoot .seg button{min-height:40px;font-size:13px;padding:0 2px}
 .cfoot .tot b{font-size:30px}.cfoot .note{padding:8px 10px}.cfoot label{font-size:13px}
 .note.fam{background:#fff4e5;border-color:#f3c98b;color:#7a4a00}.chip.fam{background:#fff4e5;color:#7a4a00;border-color:#f3c98b}
+.btn.ext{border-color:#7fb3ff;color:#0b4fb3;background:#eef5ff;white-space:nowrap}.exl{display:grid;gap:8px}.exi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.exi b{display:block}.exi .step{display:flex;gap:6px;align-items:center}.exi .step span{min-width:2ch;text-align:center;font-weight:700}
 .clirow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.clirow select{min-height:42px}.clirow .btn{min-height:42px}
 .cashrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.cashrow .quick{flex-wrap:nowrap}.cashrow .quick .btn{min-height:44px;padding:0 8px;font-size:13px}
 .cart h3{font-size:20px;display:flex;justify-content:space-between;align-items:center;padding:14px 16px 6px}
@@ -215,11 +216,11 @@ tr.low td:first-child{box-shadow:inset 4px 0 var(--warn)}tr.out td:first-child{b
  <div class="card cajaoff" id="needCaja" hidden><div class="ct"><h3>La caja está cerrada</h3><p class="mute" style="margin:2px 0 0;font-size:14px">Cualquier usuario puede abrirla. Después todos venden en la misma caja.</p></div><label>Monto inicial en caja (Gs.)<input id="openAmt" inputmode="numeric" placeholder="0"></label><div id="arqAw"></div><button class="btn pri" id="openB">Abrir caja</button></div>
  <div class="pos">
   <div>
-   <div class="bar"><input class="grow" id="pq" type="search" placeholder="Buscar producto o código" aria-label="Buscar producto"><label style="flex:0 0 92px">Cantidad<input id="pqty" type="number" inputmode="numeric" min="1" value="1"></label><select id="pcat" aria-label="Categoría"></select></div>
+   <div class="bar"><input class="grow" id="pq" type="search" placeholder="Buscar producto o código" aria-label="Buscar producto"><label style="flex:0 0 92px">Cantidad<input id="pqty" type="number" inputmode="numeric" min="1" value="1"></label><select id="pcat" aria-label="Categoría"></select><button type="button" class="btn ext" id="extB">＋ Extra</button></div>
    <div class="tiles" id="tiles"></div>
   </div>
   <aside class="card cart" id="cart">
-   <h3>Detalle de venta <button class="btn ghost sm" id="clr">Vaciar</button></h3>
+   <h3>Detalle de venta <span style="display:flex;gap:6px"><button type="button" class="btn sm ext" id="extB2">＋ Extra</button><button class="btn ghost sm" id="clr">Vaciar</button></span></h3>
    <div class="cscroll">
    <div class="lines" id="lines"></div>
    <div class="box" id="mixBox" hidden><h4>Trío mixto de botellitas</h4><div class="mute" id="mixT" style="font-size:14px"></div><label>Precio por trío mixto (Gs.)<input id="mixP" inputmode="numeric"></label></div>
@@ -402,7 +403,7 @@ function errMsg(m){m=String(m||'');const map=[[/Invalid login credentials/i,'Cor
 async function rpc(fn,args){const{data,error}=await sb.rpc(fn,args);if(error)throw new Error(errMsg(error.message));return data}
 const P=id=>D.prods.find(p=>p.id===id);
 const C=id=>D.clis.find(c=>c.id===id);
-const st=p=>p.stock<=0?'out':p.stock<=p.minimo?'low':'ok';
+const st=p=>p.extra?'ok':p.stock<=0?'out':p.stock<=p.minimo?'low':'ok';
 const saldo=cid=>D.cuenta.reduce((a,l)=>l.cliente_id!==cid?a:a+(l.tipo==='cargo'?+l.monto:-l.monto),0);
 const cats=()=>[...new Set(D.prods.map(p=>p.categoria))].sort((a,b)=>a.localeCompare(b,'es'));
 const promoTxt=p=>p.promo_cant>1&&p.promo_precio>0?`${p.promo_cant} por ${gs(p.promo_precio)}`:'';
@@ -485,14 +486,14 @@ function calc(){
  return{sub,disc,mixd,trios,pool,mix,nch,ngr,tc,tg,falta,gar,total:sub-disc+gar};
 }
 function addToCart(pid,q){const p=P(pid);if(!p)return;q=Math.max(1,q||1);const have=inCart(pid);
- if(have+q>p.stock){toast(p.stock-have>0?`Solo quedan ${p.stock-have} de ${p.nombre}`:`Sin stock de ${p.nombre}`,'bad');return}
+ if(!p.extra&&have+q>p.stock){toast(p.stock-have>0?`Solo quedan ${p.stock-have} de ${p.nombre}`:`Sin stock de ${p.nombre}`,'bad');return}
  const l=cart.find(x=>x.pid===pid);if(l)l.qty+=q;else cart.push({pid,qty:q});toast(`${q} × ${p.nombre}`);renderPOS();renderCart()}
-function setQty(pid,q){const p=P(pid),l=cart.find(x=>x.pid===pid);if(!p||!l)return;if(q>p.stock){toast(`Stock disponible de ${p.nombre}: ${p.stock}`,'bad');q=p.stock}if(q<=0)cart=cart.filter(x=>x!==l);else l.qty=q;renderPOS();renderCart()}
+function setQty(pid,q){const p=P(pid),l=cart.find(x=>x.pid===pid);if(!p||!l)return;if(!p.extra&&q>p.stock){toast(`Stock disponible de ${p.nombre}: ${p.stock}`,'bad');q=p.stock}if(q<=0)cart=cart.filter(x=>x!==l);else l.qty=q;renderPOS();renderCart()}
 function renderPOS(){
  $('#needCaja').hidden=!!miCaja;
- const cur=$('#pcat').value;$('#pcat').innerHTML=opts([['','Todas'],...cats().map(c=>[c,c])],cur);
+ const cur=$('#pcat').value;$('#pcat').innerHTML=opts([['','Todas'],...cats().filter(c=>D.prods.some(p=>p.categoria===c&&!p.extra)).map(c=>[c,c])],cur);
  const q=$('#pq').value.trim().toLowerCase(),c=$('#pcat').value;
- const L=D.prods.filter(p=>(!q||(p.nombre+' '+p.sku).toLowerCase().includes(q))&&(!c||p.categoria===c));
+ const L=D.prods.filter(p=>!p.extra&&(!q||(p.nombre+' '+p.sku).toLowerCase().includes(q))&&(!c||p.categoria===c));
  $('#tiles').innerHTML=L.length?L.map(p=>{const av=p.stock-inCart(p.id),s=av<=0?'out':av<=p.minimo?'low':'ok';return`<button class="tile" data-id="${p.id}" ${av<=0?'disabled':''}>${phHTML(p,'ph')}<b>${esc(p.nombre)}</b><span class="mono">${esc(p.sku)}</span>${promoTxt(p)?`<span class="pm">${promoTxt(p)}</span>`:''}<span class="p">${gs(p.precio)}</span><span class="s">Disponible <span class="badge ${s}">${nf.format(Math.max(0,av))}</span></span></button>`}).join(''):'<div class="empty card" style="grid-column:1/-1">No hay productos que coincidan.</div>';
 }
 function renderCart(){
@@ -534,6 +535,14 @@ $('#mseg').onclick=e=>{const b=e.target.closest('[data-m]');if(b){method=b.datas
 $('#cliSel').addEventListener('change',()=>{const c=C($('#cliSel').value);if(c&&!$('#garN').value)$('#garN').value=c.nombre;updTotals()});
 $('#quick').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;$('#rec').value=+b.dataset.r?nf.format(+b.dataset.r):'';updTotals()};
 $('#qCli').onclick=()=>cliForm(null,id=>{renderCart();$('#cliSel').value=id;updTotals()});
+function extraModal(){
+ const draw=()=>{const X=D.prods.filter(p=>p.extra).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  $('#exl').innerHTML=X.length?X.map(p=>{const n=inCart(p.id);return`<div class="exi"><div><b>${esc(p.nombre)}</b><span class="mute">${gs(p.precio)} c/u</span></div><div class="step">${n?`<button type="button" class="btn sm" data-xm="${p.id}" aria-label="Quitar uno">−</button><span>${n}</span>`:''}<button type="button" class="btn sm pri" data-xp="${p.id}">${n?'+':'Agregar'}</button></div></div>`}).join(''):'<p class="mute">Todavía no hay extras cargados.</p>'};
+ modal(`<h3>Extras</h3><p class="mute" style="margin-top:0">Se suman a la venta. No descuentan stock.</p><div class="exl" id="exl"></div>
+ <div class="dact">${isA()?'<button type="button" class="btn ghost" id="exNew" style="margin-right:auto">+ Nuevo extra</button>':''}<button class="btn pri">Listo</button></div>`,()=>{});
+ draw();$('#exl').onclick=e=>{const a=e.target.closest('[data-xp]'),m=e.target.closest('[data-xm]');if(a)addToCart(a.dataset.xp,1);if(m)setQty(m.dataset.xm,inCart(m.dataset.xm)-1);if(a||m)draw()};
+ const nb=$('#exNew');if(nb)nb.onclick=()=>{$('#dlg').close();setTimeout(()=>prodForm(null,{categoria:'Extras',extra:true,sku:'EXT-',minimo:0}),50)}}
+$('#extB').onclick=extraModal;$('#extB2').onclick=extraModal;
 $('#clr').onclick=async()=>{if(cart.length&&await ask('Vaciar carrito','¿Quitar todos los productos?','Vaciar',true)){resetSale();renderPOS();renderCart()}};
 $('#cartbar').onclick=()=>$('#cart').scrollIntoView({behavior:'smooth'});
 $('#openAmt').addEventListener('input',fmtIn);
@@ -567,7 +576,7 @@ function receipt(s,_,live){
 
 /* ---------- inventario ---------- */
 function renderInv(){
- const ps=D.prods,low=ps.filter(p=>st(p)==='low').length,out=ps.filter(p=>st(p)==='out').length;
+ const ps=D.prods,pst=ps.filter(p=>!p.extra),low=pst.filter(p=>st(p)==='low').length,out=pst.filter(p=>st(p)==='out').length;
  const units=ps.reduce((a,p)=>a+Math.max(0,p.stock),0),vs=ps.reduce((a,p)=>a+Math.max(0,p.stock)*p.precio,0),vc=ps.reduce((a,p)=>a+Math.max(0,p.stock)*(D.costos[p.id]||0),0);
  $('#invK').innerHTML=`<div class="kpi"><span>Productos</span><b>${ps.length}</b><small>${nf.format(units)} unidades</small></div><div class="kpi"><span>Valor a precio de venta</span><b>${gs(vs)}</b><small>Stock actual</small></div>${isA()?`<div class="kpi"><span>Valor a costo</span><b>${gs(vc)}</b><small>Ganancia potencial ${gs(vs-vc)}</small></div>`:`<div class="kpi"><span>Envases vacíos</span><b>${nf.format((D.cfg.envases_chica||0)+(D.cfg.envases_grande||0))}</b><small>${D.cfg.envases_chica||0} chicos · ${D.cfg.envases_grande||0} grandes</small></div>`}<button class="kpi ${low+out?'alert':''}" id="kLow"><span>Stock bajo o agotado</span><b>${low+out}</b><small>${low} bajo · ${out} agotado${out===1?'':'s'}</small></button>`;
  $('#kLow').onclick=()=>{$('#ilow').checked=true;renderInv()};
@@ -576,10 +585,10 @@ function renderInv(){
  const cur=$('#icat').value;$('#icat').innerHTML=opts([['','Todas las categorías'],...cats().map(c=>[c,c])],cur);
  const q=$('#iq').value.trim().toLowerCase(),cat=$('#icat').value,ol=$('#ilow').checked,o={out:0,low:1,ok:2};
  const L=ps.filter(p=>(!q||(p.nombre+' '+p.sku+' '+p.categoria).toLowerCase().includes(q))&&(!cat||p.categoria===cat)&&(!ol||st(p)!=='ok')).sort((a,b)=>o[st(a)]-o[st(b)]||a.categoria.localeCompare(b.categoria,'es')||a.nombre.localeCompare(b.nombre,'es'));
- $('#invT tbody').innerHTML=L.length?L.map(p=>{const s=st(p),co=D.costos[p.id]||0;return`<tr class="${s}"><td class="full mono" data-l="Código">${esc(p.sku)}</td><td class="full" data-l="Producto"><div class="pcell">${phHTML(p,'thumb')}<div><b>${esc(p.nombre)}</b><div><span class="chip" style="margin-left:0">${esc(p.categoria)}</span>${p.envase?`<span class="chip">envase ${p.envase==='chica'?'chico':'grande'}</span>`:''}</div></div></div></td><td class="num adm" data-l="Costo">${co?gs(co):'<span class="chip wn">cargar</span>'}</td><td class="num" data-l="Precio"><b>${gs(p.precio)}</b></td><td data-l="Promo">${promoTxt(p)?`<span class="chip pr">${promoTxt(p)}</span>`:'<span class="mute">—</span>'}</td><td class="num" data-l="Stock"><span class="badge ${s}">${nf.format(p.stock)}</span></td><td class="num" data-l="Mínimo">${p.minimo}</td><td class="num adm" data-l="Valor a costo">${gs(Math.max(0,p.stock)*co)}</td><td class="acts"><button class="btn sm" data-a="repo" data-id="${p.id}">Reponer</button>${isA()?`<button class="btn sm" data-a="edit" data-id="${p.id}">Editar</button><button class="btn sm ghost" data-a="del" data-id="${p.id}">Eliminar</button>`:''}</td></tr>`}).join(''):`<tr><td class="full empty" colspan="9">${ps.length?'Ningún producto coincide.':'Todavía no hay productos.'}</td></tr>`;
+ $('#invT tbody').innerHTML=L.length?L.map(p=>{const s=st(p),co=D.costos[p.id]||0;return`<tr class="${s}"><td class="full mono" data-l="Código">${esc(p.sku)}</td><td class="full" data-l="Producto"><div class="pcell">${phHTML(p,'thumb')}<div><b>${esc(p.nombre)}</b><div><span class="chip" style="margin-left:0">${esc(p.categoria)}</span>${p.envase?`<span class="chip">envase ${p.envase==='chica'?'chico':'grande'}</span>`:''}${p.extra?'<span class="chip pr">Extra · sin stock</span>':''}</div></div></div></td><td class="num adm" data-l="Costo">${co?gs(co):'<span class="chip wn">cargar</span>'}</td><td class="num" data-l="Precio"><b>${gs(p.precio)}</b></td><td data-l="Promo">${promoTxt(p)?`<span class="chip pr">${promoTxt(p)}</span>`:'<span class="mute">—</span>'}</td><td class="num" data-l="Stock">${p.extra?'<span class="mute">—</span>':`<span class="badge ${s}">${nf.format(p.stock)}</span>`}</td><td class="num" data-l="Mínimo">${p.minimo}</td><td class="num adm" data-l="Valor a costo">${gs(Math.max(0,p.stock)*co)}</td><td class="acts">${p.extra?'':`<button class="btn sm" data-a="repo" data-id="${p.id}">Reponer</button>`}${isA()?`<button class="btn sm" data-a="edit" data-id="${p.id}">Editar</button><button class="btn sm ghost" data-a="del" data-id="${p.id}">Eliminar</button>`:''}</td></tr>`}).join(''):`<tr><td class="full empty" colspan="9">${ps.length?'Ningún producto coincide.':'Todavía no hay productos.'}</td></tr>`;
 }
 function prodForm(p,pre,fotoBlob){const nw=!p;p=p||Object.assign({sku:'',nombre:'',categoria:'',precio:'',stock:0,minimo:5,promo_cant:'',promo_precio:'',promo_grupo:'',envase:''},pre||{});const co=nw?'':D.costos[p.id]||0;
- modal(`<h3>${nw?'Nuevo producto':'Editar producto'}</h3>${nw&&pre?'<p class="note">Datos completados a partir de la foto: revisalos y poné el precio de venta.</p>':''}${nw?'':`<div class="fotoed">${phHTML(p,'thumb')}<div class="btns" style="flex:1"><button type="button" class="btn sm" id="fotoAuto">Buscar foto</button><button type="button" class="btn sm" id="fotoUp">Subir foto</button>${p.foto?'<button type="button" class="btn sm ghost" id="fotoDel">Quitar foto</button>':''}<input type="file" id="fotoF" accept="image/*" hidden></div></div>`}<div class="fg">
+ modal(`<h3>${nw?'Nuevo producto':'Editar producto'}</h3>${nw&&pre&&!pre.extra?'<p class="note">Datos completados a partir de la foto: revisalos y poné el precio de venta.</p>':''}${nw?'':`<div class="fotoed">${phHTML(p,'thumb')}<div class="btns" style="flex:1"><button type="button" class="btn sm" id="fotoAuto">Buscar foto</button><button type="button" class="btn sm" id="fotoUp">Subir foto</button>${p.foto?'<button type="button" class="btn sm ghost" id="fotoDel">Quitar foto</button>':''}<input type="file" id="fotoF" accept="image/*" hidden></div></div>`}<div class="fg">
  <label>Código<input name="sku" required maxlength="30" value="${esc(p.sku)}" autocomplete="off"></label>
  <label>Categoría<input name="categoria" required maxlength="40" list="catl" value="${esc(p.categoria)}"><datalist id="catl">${cats().map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
  <label class="w">Nombre<input name="nombre" required maxlength="80" value="${esc(p.nombre)}"></label>
@@ -590,14 +599,16 @@ function prodForm(p,pre,fotoBlob){const nw=!p;p=p||Object.assign({sku:'',nombre:
  <label>Promo: cantidad<input name="promo_cant" type="number" inputmode="numeric" min="0" placeholder="Ej.: 3" value="${p.promo_cant||''}"></label>
  <label>Promo: precio total (Gs.)<input name="promo_precio" inputmode="numeric" placeholder="Ej.: 10.000" value="${p.promo_precio?nf.format(p.promo_precio):''}"></label>
  <label>Grupo para mezclar promos<input name="promo_grupo" maxlength="30" placeholder="Ej.: botellitas" value="${esc(p.promo_grupo||'')}"></label>
- <label>Envase retornable<select name="envase">${opts([['','No lleva'],['chica','Envase chico'],['grande','Envase grande']],p.envase)}</select></label></div>
+ <label>Envase retornable<select name="envase">${opts([['','No lleva'],['chica','Envase chico'],['grande','Envase grande']],p.envase)}</select></label>
+ <label class="w chk"><input type="checkbox" name="extra" ${p.extra?'checked':''}> <span><b>Es un extra</b> (ej.: Hielera)<br><span class="mute" style="font-size:13px">Se agrega desde el botón "Extra" al vender y no lleva control de stock.</span></span></label></div>
  <div class="dact"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">${nw?'Agregar':'Guardar'}</button></div>`,async f=>{
-  const e=f.elements,d={id:nw?null:p.id,sku:e.sku.value,nombre:e.nombre.value,categoria:e.categoria.value,precio:num(e.precio.value),costo:num(e.costo.value),minimo:num(e.minimo.value),promo_cant:num(e.promo_cant.value),promo_precio:num(e.promo_precio.value),promo_grupo:e.promo_grupo.value,envase:e.envase.value};
-  const ns=num(e.stock.value);if(nw||ns!==p.stock)d.stock=ns;
-  const id=await rpc('guardar_producto',{d});toast(nw?'Producto agregado':'Cambios guardados');await load();if(nw&&id)autoFoto(id,false,fotoBlob)});
+  const e=f.elements,d={id:nw?null:p.id,sku:e.sku.value,nombre:e.nombre.value,categoria:e.categoria.value,precio:num(e.precio.value),costo:num(e.costo.value),minimo:num(e.minimo.value),promo_cant:num(e.promo_cant.value),promo_precio:num(e.promo_precio.value),promo_grupo:e.promo_grupo.value,envase:e.envase.value,extra:e.extra.checked};
+  const ns=num(e.stock.value);if(!d.extra&&(nw||ns!==p.stock))d.stock=ns;if(d.extra){d.envase='';d.minimo=0}
+  const id=await rpc('guardar_producto',{d});toast(nw?'Producto agregado':'Cambios guardados');await load();if(nw&&id&&!d.extra)autoFoto(id,false,fotoBlob)});
  if(!nw){$('#fotoAuto').onclick=async()=>{$('#dlg').close();await autoFoto(p.id,true)};$('#fotoUp').onclick=()=>$('#fotoF').click();$('#fotoF').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{toast('Subiendo foto…');const{blob}=await shrink(file,700);const path=`${p.id}-${Date.now()}.jpg`;const{error}=await sb.storage.from('productos').upload(path,blob,{contentType:'image/jpeg',upsert:true});if(error)throw new Error(error.message);const url=sb.storage.from('productos').getPublicUrl(path).data.publicUrl;await rpc('set_foto_producto',{pid:p.id,url});toast('Foto actualizada');$('#dlg').close();await load()}catch(err){toast(errMsg(err.message),'bad')}};
   const fd2=$('#fotoDel');if(fd2)fd2.onclick=async()=>{try{await rpc('set_foto_producto',{pid:p.id,url:''});toast('Foto quitada');$('#dlg').close();await load()}catch(err){toast(err.message,'bad')}}}
  $$('#dlgf input[name=costo],#dlgf input[name=precio],#dlgf input[name=promo_precio]').forEach(i=>i.addEventListener('input',fmtIn));
+ {const f=$('#dlgf'),tx=()=>{const x=f.elements.extra.checked;['stock','minimo','envase','promo_cant','promo_precio','promo_grupo'].forEach(n=>{const l=f.elements[n].closest('label');if(l)l.hidden=x})};f.elements.extra.addEventListener('change',tx);tx()}
 }
 function repoForm(p){
  modal(`<h3>Reponer stock</h3><p><b>${esc(p.nombre)}</b> <span class="mute">· stock actual ${nf.format(p.stock)}</span></p><div class="fg">
