@@ -6,6 +6,7 @@
 //                           además mira la imagen para confirmar que es el producto correcto.
 // La imagen se copia al almacenamiento propio (bucket "productos").
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -26,7 +27,7 @@ function tokens(s: string): Set<string> {
 type Cand = { nombre: string; src: string };
 async function buscarBiggie(q: string, vistos: Map<string, Cand>) {
   try {
-    const r = await fetch(`https://api.app.biggie.com.py/api/articles?take=15&skip=0&query=${encodeURIComponent(q)}`, { headers: { "User-Agent": "Mozilla/5.0" } });
+    const r = await fetch(`https://api.app.biggie.com.py/api/articles?take=10&skip=0&query=${encodeURIComponent(q)}`, { headers: { "User-Agent": "Mozilla/5.0" } });
     if (!r.ok) return;
     const j = await r.json();
     for (const it of j.items ?? []) {
@@ -44,11 +45,11 @@ async function candidatos(nombre: string, categoria: string): Promise<Cand[]> {
   const enMl = n.replace(/(\d+(?:[.,]\d+)?)\s*(l|lt|lts|litros?)\b/g, (_m, x) => String(Math.round(parseFloat(x.replace(",", ".")) * 1000))).replace(/\s+/g, " ").trim();
   const pal = sinMedida.replace(/\b(botellita|botella|retornable|lata|latita)\b/g, " ").split(/\s+/).filter(Boolean);
   const tipo = /cerveza/i.test(categoria) ? "cerveza " : "";
-  const qs = [n, soloNum, enMl, sinEnvase, sinMedida, tipo + pal.slice(0, 3).join(" "), pal.slice(0, 3).join(" "), pal.slice(0, 2).join(" ")]
+  const qs = [n, enMl, sinMedida, tipo + pal.slice(0, 3).join(" "), pal.slice(0, 2).join(" ")]
     .map((v) => v.trim()).filter((v, i, a) => v && a.indexOf(v) === i);
   const vistos = new Map<string, Cand>();
-  for (const q of qs) { await buscarBiggie(q, vistos); if (vistos.size >= 40) break; }
-  return [...vistos.values()].slice(0, 40);
+  for (const q of qs) { await buscarBiggie(q, vistos); if (vistos.size >= 20) break; }
+  return [...vistos.values()].slice(0, 25);
 }
 
 // Reglas duras: misma medida y mismo tipo de envase (lata / botella)
@@ -111,9 +112,9 @@ async function verificar(nombre: string, src: string): Promise<boolean | null> {
     const tipo = (r.headers.get("content-type") ?? "").split(";")[0].trim();
     if (!r.ok || !/^image\//.test(tipo)) return false;
     const buf = new Uint8Array(await r.arrayBuffer());
-    let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    if (buf.byteLength > 1500000) return null;
     const txt = await gemini([
-      { inline_data: { mime_type: tipo, data: btoa(bin) } },
+      { inline_data: { mime_type: tipo, data: encodeBase64(buf) } },
       { text: `¿Esta foto muestra el producto "${nombre}"? Fijate en la marca, la variedad, si es lata o botella y que no sea un pack de varias unidades. Respondé solo JSON: {"coincide": true|false, "motivo": "breve"}` },
     ]);
     if (!txt) return null;
@@ -144,8 +145,9 @@ Deno.serve(async (req) => {
       const cands = todos.filter((c) => compatible(p.nombre, c.nombre));
       if (!cands.length) return json({ encontrada: false, error: "No se encontró en el catálogo una foto de ese producto. Subila desde Editar → Subir foto." });
       const orden = await ordenar(p.nombre, cands);
-      for (const i of orden) {
-        const ok = await verificar(p.nombre, cands[i].src);
+      // Verificar la imagen con IA solo si se activa VERIFICAR_FOTO=1 (consume más recursos)
+      for (const i of orden.slice(0, 2)) {
+        const ok = Deno.env.get("VERIFICAR_FOTO") === "1" ? await verificar(p.nombre, cands[i].src) : true;
         if (ok !== false) { origen = cands[i].src; fuente = cands[i].nombre; break; }
       }
       if (!origen) return json({ encontrada: false, error: "No apareció una foto que coincida con ese producto. Subila desde Editar → Subir foto." });
