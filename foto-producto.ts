@@ -2,7 +2,8 @@
 // Dos modos (solo administrador):
 //  - { pid, origen }        descarga la imagen de esa dirección y la asigna al producto.
 //  - { pid, buscar: true }  busca la foto en el catálogo público de Biggie por el nombre del
-//                           producto, elige la más parecida (con Gemini si hay clave) y la asigna.
+//                           producto, descarta otras medidas o envases, elige con Gemini y
+//                           además mira la imagen para confirmar que es el producto correcto.
 // La imagen se copia al almacenamiento propio (bucket "productos").
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -23,61 +24,101 @@ function tokens(s: string): Set<string> {
 }
 
 type Cand = { nombre: string; src: string };
-async function candidatos(nombre: string): Promise<Cand[]> {
+async function buscarBiggie(q: string, vistos: Map<string, Cand>) {
+  try {
+    const r = await fetch(`https://api.app.biggie.com.py/api/articles?take=15&skip=0&query=${encodeURIComponent(q)}`, { headers: { "User-Agent": "Mozilla/5.0" } });
+    if (!r.ok) return;
+    const j = await r.json();
+    for (const it of j.items ?? []) {
+      const imgs: string[] = (it.images ?? []).map((i: { src: string }) => i.src).filter(Boolean);
+      const src = imgs.find((s) => /\/300\//.test(s)) ?? imgs[0];
+      if (src && !vistos.has(it.code)) vistos.set(it.code, { nombre: it.name, src });
+    }
+  } catch { /* sigue con la próxima búsqueda */ }
+}
+async function candidatos(nombre: string, categoria: string): Promise<Cand[]> {
   const n = norm(nombre);
+  const sinMedida = n.replace(/(\d+(?:[.,]\d+)?)\s*(l|lt|lts|litros?|ml|cc|g|gr|kg|u)\b/g, " ").replace(/\s+/g, " ").trim();
   const sinEnvase = n.replace(/\b(botellita|botella|retornable|lata|latita|vaso|grande|chica|chico)\b/g, " ").replace(/\s+/g, " ").trim();
   const soloNum = n.replace(/(\d+(?:[.,]\d+)?)\s*(l|lt|lts|litros?|ml|cc)\b/g, "$1").replace(/\s+/g, " ").trim();
   const enMl = n.replace(/(\d+(?:[.,]\d+)?)\s*(l|lt|lts|litros?)\b/g, (_m, x) => String(Math.round(parseFloat(x.replace(",", ".")) * 1000))).replace(/\s+/g, " ").trim();
-  const qs = [n, soloNum, enMl, sinEnvase, n.split(/\s+/).slice(0, 2).join(" ")].filter((v, i, a) => v && a.indexOf(v) === i);
+  const pal = sinMedida.replace(/\b(botellita|botella|retornable|lata|latita)\b/g, " ").split(/\s+/).filter(Boolean);
+  const tipo = /cerveza/i.test(categoria) ? "cerveza " : "";
+  const qs = [n, soloNum, enMl, sinEnvase, sinMedida, tipo + pal.slice(0, 3).join(" "), pal.slice(0, 3).join(" "), pal.slice(0, 2).join(" ")]
+    .map((v) => v.trim()).filter((v, i, a) => v && a.indexOf(v) === i);
   const vistos = new Map<string, Cand>();
-  for (const q of qs) {
+  for (const q of qs) { await buscarBiggie(q, vistos); if (vistos.size >= 40) break; }
+  return [...vistos.values()].slice(0, 40);
+}
+
+// Reglas duras: misma medida y mismo tipo de envase (lata / botella)
+function compatible(nombre: string, cand: string): boolean {
+  const a = norm(nombre), b = norm(cand).replace(/(\d)\.(\d{3})/g, "$1$2");
+  const ml = (s: string) => { const m = s.match(/(\d+(?:[.,]\d+)?)\s*(ml|cc|l|lt|lts|litros?)\b/); if (!m) return null; const v = parseFloat(m[1].replace(",", ".")); return /^(ml|cc)$/.test(m[2]) ? Math.round(v) : Math.round(v * 1000); };
+  const ma = ml(a), mb = ml(b);
+  if (ma && mb && Math.abs(ma - mb) > 15) return false;
+  const lata = (s: string) => /\blata|latita\b/.test(s), bot = (s: string) => /\bbotell|retornable|abre facil\b/.test(s);
+  if (lata(a) && bot(b)) return false;
+  if (bot(a) && lata(b)) return false;
+  if (/\bpack|x\s?\d+\s?(uni|un)\b/.test(b) && !/\bpack\b/.test(a)) return false;
+  return true;
+}
+
+async function gemini(parts: unknown[]): Promise<string | null> {
+  const key = Deno.env.get("GEMINI_API_KEY");
+  if (!key) return null;
+  const modelos = (Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash,gemini-3.5-flash-lite,gemini-2.5-flash").split(",").map((m) => m.trim());
+  for (const model of modelos) {
     try {
-      const r = await fetch(`https://api.app.biggie.com.py/api/articles?take=15&skip=0&query=${encodeURIComponent(q)}`, { headers: { "User-Agent": "Mozilla/5.0" } });
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json", temperature: 0 } }),
+      });
       if (!r.ok) continue;
-      const j = await r.json();
-      for (const it of j.items ?? []) {
-        const imgs: string[] = (it.images ?? []).map((i: { src: string }) => i.src).filter(Boolean);
-        const src = imgs.find((s) => /\/300\//.test(s)) ?? imgs[0];
-        if (src && !vistos.has(it.code)) vistos.set(it.code, { nombre: it.name, src });
-      }
-    } catch { /* sigue con la próxima búsqueda */ }
-    if (vistos.size >= 30) break;
+      const g = await r.json();
+      metodo = model;
+      return (g.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
+    } catch { /* siguiente modelo */ }
   }
-  return [...vistos.values()].slice(0, 30);
+  return null;
 }
 
 let metodo = "simple";
-async function elegir(nombre: string, cands: Cand[]): Promise<number> {
-  const key = Deno.env.get("GEMINI_API_KEY");
-  if (key) {
-    const lista = cands.map((c, i) => `${i}: ${c.nombre}`).join("\n");
-    const prompt = `Producto de una despensa en Paraguay: "${nombre}".\nOpciones del catálogo de un supermercado:\n${lista}\nElegí la opción que sea el MISMO producto (misma marca, variedad y tamaño o envase lo más parecido posible). Si el nombre no dice zero, light, sin azúcar, reducida, sabor u otra variante, preferí la versión original o clásica. Evitá packs de varias unidades si hay una opción de una sola unidad. Si ninguna es la misma marca y tipo de producto, respondé -1.\nRespondé solo JSON: {"indice": número}`;
-    const modelos = (Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash,gemini-3.5-flash-lite,gemini-2.5-flash").split(",").map((m) => m.trim());
-    for (const model of modelos) {
-      try {
-        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-          method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0 } }),
-        });
-        if (!r.ok) continue;
-        const g = await r.json();
-        const txt = (g.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
-        const i = Number(JSON.parse(txt).indice);
-        if (Number.isInteger(i) && i >= -1 && i < cands.length) { metodo = model; return i; }
-      } catch { /* prueba el siguiente modelo o el método simple */ }
-    }
+// Devuelve los índices de las mejores opciones, de la más a la menos probable
+async function ordenar(nombre: string, cands: Cand[]): Promise<number[]> {
+  const lista = cands.map((c, i) => `${i}: ${c.nombre}`).join("\n");
+  const txt = await gemini([{ text: `Producto de una despensa en Paraguay: "${nombre}".\nOpciones del catálogo de un supermercado:\n${lista}\nOrdená hasta 3 opciones que sean el MISMO producto: misma marca, misma variedad (Ultra, Zero, Cero, Sub Zero, Chopp, light, sabor… solo si el nombre la dice), mismo envase (lata o botella) y mismo tamaño. Si el nombre no dice una variante, preferí la versión original o clásica. Nunca elijas packs si el producto es una unidad. Si ninguna es el mismo producto, devolvé una lista vacía.\nRespondé solo JSON: {"indices": [números]}` }]);
+  if (txt) {
+    try {
+      const v = (JSON.parse(txt).indices ?? []).map(Number).filter((i: number) => Number.isInteger(i) && i >= 0 && i < cands.length);
+      return v;
+    } catch { /* método simple */ }
   }
-  // Método simple: más palabras y medidas en común
+  metodo = "simple";
   const t = tokens(nombre);
-  let mejor = -1, puntos = 0;
-  cands.forEach((c, i) => {
-    const tc = tokens(c.nombre);
-    let p = 0;
+  return cands.map((c, i) => {
+    const tc = tokens(c.nombre); let p = 0;
     t.forEach((w) => { if (tc.has(w)) p += /^\d+$/.test(w) ? 2 : 1; });
-    for (const v of ["zero", "light", "reducida", "azucar", "azucares", "sabor", "limon", "pomelo", "pack"]) if (tc.has(v) && !t.has(v)) p -= 2;
-    if (p > puntos) { puntos = p; mejor = i; }
-  });
-  return puntos >= 2 ? mejor : -1;
+    for (const v of ["zero", "cero", "ultra", "light", "reducida", "azucar", "azucares", "sabor", "limon", "pomelo", "pack"]) if (tc.has(v) && !t.has(v)) p -= 2;
+    return { i, p };
+  }).filter((x) => x.p >= 3).sort((a, b) => b.p - a.p).slice(0, 3).map((x) => x.i);
+}
+
+// Mira la imagen y confirma que es el producto (marca, variedad, envase, tamaño)
+async function verificar(nombre: string, src: string): Promise<boolean | null> {
+  try {
+    const r = await fetch(src, { headers: { "User-Agent": "Mozilla/5.0" } });
+    const tipo = (r.headers.get("content-type") ?? "").split(";")[0].trim();
+    if (!r.ok || !/^image\//.test(tipo)) return false;
+    const buf = new Uint8Array(await r.arrayBuffer());
+    let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    const txt = await gemini([
+      { inline_data: { mime_type: tipo, data: btoa(bin) } },
+      { text: `¿Esta foto muestra el producto "${nombre}"? Fijate en la marca, la variedad, si es lata o botella y que no sea un pack de varias unidades. Respondé solo JSON: {"coincide": true|false, "motivo": "breve"}` },
+    ]);
+    if (!txt) return null;
+    return JSON.parse(txt).coincide === true;
+  } catch { return null; }
 }
 
 Deno.serve(async (req) => {
@@ -97,13 +138,17 @@ Deno.serve(async (req) => {
     if (!pid) return json({ error: "Falta el producto." }, 400);
 
     if (body.buscar) {
-      const { data: p } = await user.from("productos").select("nombre").eq("id", pid).single();
+      const { data: p } = await user.from("productos").select("nombre,categoria").eq("id", pid).single();
       if (!p) return json({ error: "Producto no encontrado." }, 404);
-      const cands = await candidatos(p.nombre);
-      if (!cands.length) return json({ encontrada: false, error: "No se encontraron fotos para ese nombre." });
-      const i = await elegir(p.nombre, cands);
-      if (i < 0) return json({ encontrada: false, error: "No apareció una foto que coincida con ese producto." });
-      origen = cands[i].src; fuente = cands[i].nombre;
+      const todos = await candidatos(p.nombre, p.categoria ?? "");
+      const cands = todos.filter((c) => compatible(p.nombre, c.nombre));
+      if (!cands.length) return json({ encontrada: false, error: "No se encontró en el catálogo una foto de ese producto. Subila desde Editar → Subir foto." });
+      const orden = await ordenar(p.nombre, cands);
+      for (const i of orden) {
+        const ok = await verificar(p.nombre, cands[i].src);
+        if (ok !== false) { origen = cands[i].src; fuente = cands[i].nombre; break; }
+      }
+      if (!origen) return json({ encontrada: false, error: "No apareció una foto que coincida con ese producto. Subila desde Editar → Subir foto." });
     }
     if (!/^https:\/\//.test(origen)) return json({ error: "La dirección de la imagen no es válida." }, 400);
 
